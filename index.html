@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e1c26">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<title>JKM: Elemental World V1.2.2</title>
+<link rel="stylesheet" href="style.css?v=160">
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- Layar muat -->
+<div id="loading">
+  <div class="loading-title">JKM: ELEMENTAL WORLD</div>
+  <div class="loading-sub">Membangun pulau...</div>
+</div>
+
+<!-- Kotak error (muncul kalau Three.js atau kode gagal dimuat) -->
+<div id="errorBox">
+  <div class="error-card">
+    <strong>Game gagal dimuat</strong>
+    <p id="errorText">Three.js tidak ditemukan. Periksa koneksi internet, atau letakkan file three.min.js di folder yang sama dengan index.html.</p>
+  </div>
+</div>
+
+<!-- HUD permainan -->
+<div id="hud">
+  
+  <div id="topRight" class="panel"><div id="statusText">Diam</div><div id="infoText">-- FPS</div></div>
+  <div id="hint">Geser kiri untuk bergerak. Geser kanan untuk memutar kamera.</div>
+  <div id="joyZone"></div><div id="joyBase"><div id="joyKnob"></div></div>
+  <button id="btnJump" type="button">LOMPAT</button>
+
+  <section id="rpgTop" class="rpg-panel">
+    <div class="rpg-level"><b id="lvText">Lv 1 Api</b><span id="buffText"></span></div>
+    <div class="statline"><span>HP</span><div class="rpgbar"><i id="hpFill"></i></div><small id="hpText">100/100</small></div>
+    <div class="statline"><span>MP</span><div class="rpgbar mp"><i id="mpFill"></i></div><small id="mpText">60/60</small></div>
+    <div class="statline"><span>EXP</span><div class="rpgbar exp"><i id="expFill"></i></div><small id="expText">0/50</small></div>
+  </section>
+  <section id="questPanel" class="rpg-panel"><b id="qName">Misi</b><p id="qDesc">Temui Tetua Arga.</p><small id="qProg">0/1</small></section>
+  <div id="elemBar" aria-label="Pilih elemen"></div>
+  <div id="combatControls">
+    <button id="btnAttack" class="action-btn attack" type="button"><span class="ct"></span><b>ATK</b><small id="bnAttack">Percik</small></button>
+    <button id="btnSkill1" class="action-btn" type="button"><span class="cd"></span><span class="ct"></span><b>1</b><small id="bnSkill1">Skill 1</small></button>
+    <button id="btnSkill2" class="action-btn" type="button"><span class="cd"></span><span class="ct"></span><b>2</b><small id="bnSkill2">Skill 2</small></button>
+    <button id="btnUlt" class="action-btn ultimate" type="button"><span class="cd"></span><span class="ct"></span><b>ULT</b><small id="bnUlt">Ultimate</small></button>
+  </div>
+  <button id="btnBag" type="button" class="small-ui">TAS</button>
+  <button id="btnMap" type="button" class="small-ui">PETA</button>
+  <button id="btnMode" type="button" class="small-ui">MODE</button>
+  <div id="crosshair" aria-hidden="true"><i class="ch-h"></i><i class="ch-v"></i><b></b></div>
+  <button id="btnCam" type="button" class="small-ui" aria-label="Ganti kamera">👁</button>
+  <button id="btnSettingsHud" type="button" class="small-ui" aria-label="Pengaturan">⚙</button>
+  <button id="btnInteract" type="button" class="interact-btn">BICARA</button>
+  <div id="bossRespawn" aria-live="polite"></div>
+  <div id="bossBar" aria-live="polite"><div class="bb-title">BOSS</div><div class="bb-phase">FASE 1 · NORMAL</div><div class="bb-name">-</div><div class="bb-track"><i class="bb-trail"></i><i class="bb-fill"></i><b class="bb-mk" style="left:50%"></b><b class="bb-mk" style="left:20%"></b></div><div class="bb-text">0 / 0</div></div>
+  <div id="labels"></div><div id="toasts"></div><div id="banner"></div><div id="hurtFlash"></div>
+  <div id="travelLoading" aria-live="polite" aria-hidden="true">
+    <div class="travel-card">
+      <div class="travel-mark">✦</div>
+      <div class="travel-kicker">WORLD TRAVEL</div>
+      <h2 id="travelTitle">Menuju wilayah baru</h2>
+      <p id="travelSubtitle">Menyiapkan perjalanan...</p>
+      <div class="travel-track"><i></i></div>
+      <small>Mohon tunggu sebentar</small>
+    </div>
+  </div>
+  <div id="dialog" class="modal-card"><h2 id="dlgName"></h2><small id="dlgRole"></small><p id="dlgText"></p><div id="dlgChoices"></div></div>
+  <div id="mapPanel" class="modal-card map-card">
+    <header class="inv-header"><div><div class="inv-kicker">WORLD ATLAS</div><h2>PETA DUNIA</h2><p>Jelajahi enam wilayah dan temukan bioma baru.</p></div><button id="mapClose" class="close-btn" type="button" aria-label="Tutup peta">✕</button></header>
+    <div class="world-map-visual" aria-label="Peta enam wilayah">
+      <span class="map-route route-a"></span><span class="map-route route-b"></span><span class="map-route route-c"></span>
+      <span class="map-dot home-dot">AWAL</span><span class="map-dot forest-dot">HUTAN</span><span class="map-dot reef-dot">KARANG</span><span class="map-dot snow-dot">SALJU</span><span class="map-dot volcano-dot">KAWAH</span><span class="map-dot" style="left:76%;top:8%;background:#c9b8ff">LANGIT</span>
+    </div>
+    <div id="mapDestinations" class="map-destinations"></div>
+  </div>
+  <div id="inventory" class="modal-card inventory-card">
+    <header class="inv-header"><div><div class="inv-kicker">ADVENTURER STORAGE</div><h2>TAS PETUALANG</h2><p>Kelola barang dan lihat kemampuan karaktermu.</p></div><button id="invClose" class="close-btn" type="button" aria-label="Tutup tas">✕</button></header>
+    <div class="inv-wallet"><span>◈ GOLD</span><b id="invGold">0 G</b></div>
+    <div class="inv-tabs" id="invTabs" role="tablist" aria-label="Kategori barang">
+      <button type="button" class="inv-tab active" data-filter="all">Semua</button>
+      <button type="button" class="inv-tab" data-filter="material">Material</button>
+      <button type="button" class="inv-tab" data-filter="consumable">Konsumsi</button>
+      <button type="button" class="inv-tab" data-filter="equipment">Peralatan</button>
+    </div>
+    <div class="inv-layout">
+      <section class="inv-bag"><div class="inv-section-title"><b>ISI TAS</b><small id="invCount">0 ITEM</small></div><div id="invList" class="inv-grid"></div></section>
+      <aside class="inv-detail"><div class="inv-section-title"><b>DETAIL BARANG</b></div><div id="invDetail" class="inv-detail-body"><div class="inv-empty-icon">✦</div><b>Pilih barang</b><p>Ketuk salah satu barang untuk melihat kegunaannya.</p></div></aside>
+    </div>
+    <section class="inv-character"><div class="inv-section-title"><b>STATUS KARAKTER</b><small id="invElement">ELEMEN API</small></div><div id="invStats" class="inv-stats-grid"></div></section>
+  </div>
+  <div id="fusionBag" class="modal-card inventory-card fusion-bag-card">
+    <header class="inv-header"><div><div class="inv-kicker">FUSION LOADOUT</div><h2>TAS FUSION</h2><p>Maksimal 3 Fusion aktif. Pilih slot aktif yang diganti, lalu Fusion pengganti dari tas.</p></div><button id="fbClose" class="close-btn" type="button" aria-label="Tutup tas fusion">✕</button></header>
+    <section class="fb-section"><div class="inv-section-title"><b>FUSION AKTIF</b><small id="fbActiveCount">0 / 3</small></div><div id="fbActive" class="fb-active"></div></section>
+    <section class="fb-section"><div class="inv-section-title"><b>TAS FUSION</b><small id="fbBagCount"></small></div><div id="fbBag" class="fb-bag"></div></section>
+    <section class="fb-section fb-detail"><div id="fbDetail"></div></section>
+    <button id="fbSwap" class="inv-use-btn" type="button" disabled></button>
+  </div>
+  <div id="deathBox"><div class="modal-card"><h2>Kamu tumbang!</h2><p>Tenang, petualanganmu belum berakhir.</p><button id="btnRespawn" type="button">BANGKIT KEMBALI</button></div></div>
+</div>
+
+<!-- Menu awal -->
+<div id="mainMenu" class="screen-menu">
+  <div class="menu-card"><div class="eyebrow">PETUALANGAN DIMULAI</div><h1>JKM <span>ELEMENTAL</span><br>WORLD</h1><p>Jelajahi pulau, temui penduduk, kuasai elemen, dan hadapi monster.</p>
+    <div id="menuProfile" class="menu-profile">👤 <b id="menuProfileName">Petualang JKM</b></div>
+    <button id="menuPlay" class="primary-menu" type="button">MULAI PETUALANGAN</button>
+    <button id="menuModes" type="button" class="secondary-menu">PILIH MODE</button>
+    <button id="menuSettings" type="button" class="secondary-menu">⚙ PENGATURAN</button>
+    <div class="menu-foot">V2.8.0 · AKUN &amp; SESI TUNGGAL · CLOUD SAVE</div>
+  </div>
+</div>
+<div id="modeMenu" class="screen-menu hidden">
+  <div class="menu-card"><button class="back-menu" id="modeBack" type="button">← KEMBALI</button><div class="eyebrow">PILIH PETUALANGAN</div><h2>MODE PERMAINAN</h2>
+    <button id="modeOpenWorld" class="mode-choice" type="button"><b>🌿 OPEN WORLD</b><small>Jelajahi pulau, selesaikan quest, lawan monster, dan kumpulkan hadiah.</small></button>
+    <button id="modeArena" class="mode-choice" type="button"><b>⚔️ ARENA BATTLE</b><small>Uji kemampuan melawan petarung elemen yang dikendalikan AI.</small></button>
+  </div>
+</div>
+<div id="arenaMenu" class="screen-menu hidden">
+  <div class="menu-card"><button class="back-menu" id="arenaBack" type="button">← KEMBALI</button><div class="eyebrow">PERTARUNGAN BOT · OFFLINE</div><h2>ARENA BATTLE</h2>
+    <label class="menu-label" for="arenaOpp">PILIH LAWAN</label><select id="arenaOpp" class="menu-select"><option value="beginner">Elemental Beginner — pemula, 3 elemen dasar</option><option value="fighter" selected>Elemental Fighter — jarak dekat, dash, 4 elemen</option><option value="expert">Elemental Expert — 6 elemen + 4 Fusion, combo, menghindar</option><option value="champion">Elemental Champion — 6 elemen + 15 Fusion, ahli</option></select>
+    <label class="menu-label" for="arenaDifficulty">TINGKAT KESULITAN</label><select id="arenaDifficulty" class="menu-select"><option value="easy">Mudah</option><option value="normal" selected>Normal</option><option value="hard">Sulit</option><option value="extreme">Sangat Sulit</option></select>
+    <p class="arena-note">Arena adalah pulau terpisah. Lawan punya mana, cooldown, dan waktu reaksi sendiri; semua serangan ada tanda peringatannya. Posisi, HP, dan progres dunia kamu aman dan dipulihkan saat keluar.</p>
+    <button id="arenaStart" class="primary-menu" type="button">MULAI ARENA</button>
+  </div>
+</div>
+<div id="settingsMenu" class="screen-menu hidden">
+  <div class="menu-card settings-card"><button class="back-menu" id="settingsBack" type="button">← KEMBALI</button><div class="eyebrow">KUSTOMISASI PERMAINAN</div><h2>PENGATURAN</h2>
+    <div id="settingsToast" role="status" aria-live="polite"></div>
+
+    <section class="set-card">
+      <h3>👤 Nama Profil</h3>
+      <p class="set-help">Nama identitas pemainmu di perangkat ini. Tampil di menu utama dan di info pemain. Bisa diubah kapan saja dan tersimpan otomatis.</p>
+      <input id="profileNameInput" class="menu-select" type="text" maxlength="24" placeholder="Nama pemain" autocomplete="off">
+      <button id="saveProfileBtn" class="mode-choice" type="button"><b>💾 SIMPAN NAMA</b><small>Menyimpan nama dan progres sekarang.</small></button>
+    </section>
+
+    <section class="set-card">
+      <h3>📋 Salin Data (Cadangan)</h3>
+      <p class="set-help">Membuat salinan seluruh data permainanmu (level, item, elemen, boss, quest, posisi, dan pengaturan) agar bisa disimpan, dipindahkan, atau dipulihkan nanti.</p>
+      <button id="copyDataBtn" class="mode-choice" type="button"><b>📋 SALIN DATA</b><small>Buat salinan data dan tampilkan di bawah.</small></button>
+      <div id="exportArea" class="hidden">
+        <label class="menu-label" for="exportBox">DATA CADANGANMU</label>
+        <textarea id="exportBox" class="menu-select menu-text" rows="5" readonly spellcheck="false"></textarea>
+        <button id="clipBtn" class="mode-choice" type="button"><b>📎 SALIN KE CLIPBOARD</b><small>Lalu tempel dan simpan di catatan atau chat pribadi.</small></button>
+        <button id="downloadBtn" class="mode-choice" type="button"><b>⬇ UNDUH FILE CADANGAN (.json)</b><small>Pilihan lain jika clipboard tidak tersedia.</small></button>
+      </div>
+    </section>
+
+    <section class="set-card">
+      <h3>♻ Pulihkan Data</h3>
+      <p class="set-help">Mengembalikan progres permainan dari salinan data sebelumnya. Tempel data cadangan atau pilih file cadangan (.json).</p>
+      <textarea id="importText" class="menu-select menu-text" rows="4" placeholder="Tempel data cadangan di sini" spellcheck="false"></textarea>
+      <button id="importFileBtn" class="mode-choice" type="button"><b>📂 PILIH FILE CADANGAN</b><small>Pilih file .json hasil Salin Data.</small></button>
+      <input id="importFileInput" type="file" accept=".json,application/json,text/plain" hidden>
+      <button id="importCheckBtn" class="mode-choice" type="button"><b>🔍 PERIKSA DATA</b><small>Data diperiksa dulu. Belum ada yang diganti.</small></button>
+      <div id="importConfirm" class="import-confirm hidden">
+        <b>Data valid. Ganti progres sekarang?</b>
+        <p id="importSummary"></p>
+        <p class="warn-text">Progres yang sedang ada di perangkat ini akan ditimpa dan tidak bisa dikembalikan.</p>
+        <button id="importYesBtn" class="mode-choice danger" type="button"><b>✅ YA, PULIHKAN DATA</b></button>
+        <button id="importNoBtn" class="mode-choice" type="button"><b>✖ BATAL</b></button>
+      </div>
+    </section>
+
+    <p class="set-important"><b>⚠ Penting:</b> Data tersimpan secara lokal di browser/perangkat ini. Jika kamu mengganti perangkat atau menghapus data browser, progres bisa hilang. Gunakan <b>Salin Data</b> untuk membuat cadangan secara berkala.</p>
+
+    <section class="set-card">
+      <h3>🎮 Tampilan & Suara</h3>
+      <button id="fullscreenBtn" class="mode-choice" type="button"><b>⛶ LAYAR PENUH</b><small>Aktifkan tampilan fullscreen.</small></button>
+      <button id="rotateBtn" class="mode-choice" type="button"><b>↻ ROTASI LAYAR</b><small>Kunci ke lanskap jika browser mendukung.</small></button>
+      <label class="menu-label" for="qualitySelect">KUALITAS GRAFIS</label><select id="qualitySelect" class="menu-select"><option value="low">Rendah (hemat baterai, tanpa bayangan)</option><option value="medium" selected>Sedang (bayangan pemain & monster)</option><option value="high">Tinggi (bayangan + pohon)</option></select>
+      <label class="menu-label" for="cameraSelect">SENSITIVITAS KAMERA</label><select id="cameraSelect" class="menu-select"><option value="0.0035">Rendah</option><option value="0.0055" selected>Normal</option><option value="0.008">Tinggi</option></select>
+      <label class="menu-label" for="camModeSel">MODE KAMERA</label><select id="camModeSel" class="menu-select"><option value="third">Third Person</option><option value="first">First Person (POV)</option></select>
+      <label class="menu-label" for="camDist">JARAK KAMERA (Third Person)</label><div class="volume-row"><input id="camDist" type="range" min="4" max="14" step="0.5" value="8.5"><small id="camDistText">8.5</small></div>
+      <label class="menu-label"><input id="camVert" type="checkbox" checked> Gerak kamera vertikal (lihat atas/bawah)</label>
+      <label class="menu-label"><input id="camInvert" type="checkbox"> Balik arah vertikal</label>
+      <label class="menu-label"><input id="crossOn" type="checkbox"> Crosshair / Aim Indicator (+)</label>
+      <label class="menu-label" for="crossSize">UKURAN CROSSHAIR</label><div class="volume-row"><input id="crossSize" type="range" min="0.6" max="2" step="0.1" value="1"><small id="crossSizeText">1.0×</small></div>
+      <label class="menu-label" for="crossAlpha">TRANSPARANSI CROSSHAIR</label><div class="volume-row"><input id="crossAlpha" type="range" min="0.2" max="1" step="0.05" value="0.85"><small id="crossAlphaText">85%</small></div>
+      <label class="menu-label" for="hudPreset">TATA LETAK HUD (PRESET)</label><select id="hudPreset" class="menu-select"><option value="default">DEFAULT - bawaan JKM</option><option value="compact">COMPACT - rapat &amp; hemat ruang</option><option value="custom">CUSTOM - buatan pemain</option></select>
+      <button id="hudCustomBtn" type="button" class="mode-choice"><b>🎛 CUSTOM HUD</b><small>Geser, ubah ukuran &amp; transparansi tombol kontrol. Simpan / Batal / Reset Default.</small></button>
+      <label class="menu-label" for="masterVolume">VOLUME UTAMA (MASTER)</label><div class="volume-row"><input id="masterVolume" type="range" min="0" max="1" step="0.05" value="0.9"><small id="masterVolumeText">90%</small></div>
+      <label class="menu-label" for="musicVolume">VOLUME MUSIK</label><div class="volume-row"><input id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.35"><small id="musicVolumeText">35%</small></div>
+      <label class="menu-label" for="sfxVolume">VOLUME EFEK SUARA</label><div class="volume-row"><input id="sfxVolume" type="range" min="0" max="1" step="0.05" value="0.8"><small id="sfxVolumeText">80%</small></div>
+    </section>
+    <p id="settingsStatus" class="arena-note">Beberapa fitur fullscreen dan rotasi bergantung pada dukungan browser serta mode instalasi.</p>
+  </div>
+</div>
+<div id="pauseMenu" class="screen-menu hidden">
+  <div class="menu-card"><div class="eyebrow">JEDA</div><h2>PETUALANGAN</h2><button id="resumeGame" class="primary-menu" type="button">LANJUTKAN</button><button id="backToTitle" class="secondary-menu" type="button">MENU UTAMA</button></div>
+</div>
+<!-- Three.js: coba file lokal dulu, kalau tidak ada pakai CDN -->
+<script src="three.min.js"></script>
+<script>
+  if (typeof THREE === 'undefined') {
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+  }
+</script>
+<script src="game.js?v=220"></script>
+<script src="vfx.js?v=160"></script>
+<script src="armor.js?v=160"></script>
+<script src="skills.js?v=160"></script>
+<script src="fusion.js?v=160"></script>
+<script src="fusionset.js?v=160"></script>
+<script src="fusionset2.js?v=160"></script>
+<script src="fusion3.js?v=160"></script>
+<script src="bosses.js?v=160"></script>
+<script src="bosses2.js?v=160"></script>
+<script src="arena2.js?v=190"></script>
+<script src="minions.js?v=160"></script>
+<script src="npcs2.js?v=210"></script>
+<script src="story.js?v=210"></script>
+<script src="story_world.js?v=160"></script>
+<script src="story_cut.js?v=210"></script>
+<script src="story_data.js?v=210"></script>
+<script src="story_boss2.js?v=160"></script>
+<script src="story_boss3.js?v=160"></script>
+<script src="story_skills.js?v=210"></script>
+<script src="story_skills2.js?v=160"></script>
+<script src="skills18.js?v=210"></script>
+<script src="v14_core.js?v=210"></script>
+<script src="story_portal.js?v=160"></script>
+<script src="chunks.js?v=160"></script>
+<script src="rpg.js?v=210"></script>
+<script src="world2.js?v=160"></script>
+<script src="world2b.js?v=160"></script>
+<script src="world2c.js?v=160"></script>
+<script src="world2m.js?v=160"></script>
+<script src="npcs3.js?v=160"></script>
+<script src="ai17.js?v=170"></script>
+<script src="avoltra.js?v=170"></script>
+<script src="zeus17.js?v=170"></script>
+<script src="world17.js?v=170"></script>
+<script src="cave17.js?v=170"></script>
+<script src="folk17.js?v=170"></script>
+<script src="boss17.js?v=190"></script>
+<script src="boss19.js?v=190"></script>
+<script src="lava20.js?v=200"></script>
+<script src="tracker20.js?v=200"></script>
+<script src="water20.js?v=200"></script>
+<script src="village20.js?v=200"></script>
+<script src="blizzard23.js?v=230"></script>
+<script src="arenabal21.js?v=210"></script>
+<script src="world21.js?v=220"></script>
+<script src="ice23.js?v=270"></script>
+<script src="quest23.js?v=230"></script>
+<script src="village23.js?v=230"></script>
+<script src="firebase-config.js?v=280"></script>
+<script src="achievements24.js?v=240"></script>
+<script src="account24.js?v=280"></script>
+<script src="profile25.js?v=250"></script>
+<script src="admin25.js?v=250"></script>
+<script src="houses27.js?v=270"></script>
+<script src="hotbar27.js?v=270"></script>
+<script src="skybound27.js?v=270"></script>
+<script src="lock27.js?v=270"></script>
+<script src="collision26.js?v=260"></script>
+<script src="visual26.js?v=260"></script>
+<script src="zeus23.js?v=230"></script>
+<script src="veyrath23.js?v=230"></script>
+<script src="stream20.js?v=200"></script>
+<script src="hud_custom.js?v=160"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const main=$('mainMenu'), modes=$('modeMenu'), pause=$('pauseMenu'), hud=$('hud');
+  const arena=$('arenaMenu'), settings=$('settingsMenu');
+  let playing=false, currentMode='open';
+  function hideMenus(){[main,modes,pause,arena,settings].forEach(x=>x.classList.add('hidden'));}
+  function stopCurrentMode(nextMode){if(currentMode==='arena'&&nextMode!=='arena'&&window.JKM&&JKM.rpg&&JKM.rpg.stopArena) JKM.rpg.stopArena();}
+  function setPause(v){try{if(window.JKM&&JKM.Game&&JKM.Game.setPaused)JKM.Game.setPaused(v);}catch(e){}}
+  function showGame(mode){setPause(false);const next=mode||'open';stopCurrentMode(next);currentMode=next;hideMenus();hud.classList.add('active');playing=true;if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.startMusic();}
+  window.JKM_showGame=function(m){showGame(m);};
+  window.JKM_openArena=function(){hud.classList.remove('active');hideMenus();arena.classList.remove('hidden');};
+  function showMain(){setPause(false);stopCurrentMode('title');if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.stopMusic();hideMenus();main.classList.remove('hidden');hud.classList.remove('active');playing=false;}
+  const profileInput=$('profileNameInput');
+  const toastEl=$('settingsToast'); let toastT=0;
+  function notify(text,ok){ $('settingsStatus').textContent=text; toastEl.textContent=(ok===false?'⚠ ':'✔ ')+text; toastEl.className='show '+(ok===false?'bad':'good'); clearTimeout(toastT); toastT=setTimeout(()=>{toastEl.className='';},3200); }
+  const cleanName=v=>(v||'').replace(/[<>&"']/g,'').trim().slice(0,24);
+  function showName(){ const n=(window.JKM&&JKM.rpg&&JKM.rpg.Stats&&JKM.rpg.Stats.profileName)||'Petualang JKM'; $('menuProfileName').textContent=n; if(profileInput&&document.activeElement!==profileInput)profileInput.value=n; }
+  showName();
+  let nameTimer=0;
+  function saveName(show){
+    if(!window.JKM||!JKM.rpg||!JKM.rpg.Stats)return false;
+    const name=cleanName(profileInput.value)||'Petualang JKM';
+    JKM.rpg.Stats.profileName=name; const ok=JKM.rpg.Stats.saveLocal(); $('menuProfileName').textContent=name;
+    if(show)notify(ok?'Nama profil "'+name+'" tersimpan.':'Gagal menyimpan. Periksa ruang penyimpanan browser.',ok);
+    return ok;
+  }
+  profileInput.addEventListener('input',()=>{clearTimeout(nameTimer);nameTimer=setTimeout(()=>saveName(false),500);});   // simpan otomatis
+  profileInput.addEventListener('change',()=>saveName(true));
+  profileInput.addEventListener('blur',()=>{ if(!cleanName(profileInput.value)) profileInput.value=JKM.rpg.Stats.profileName||'Petualang JKM'; });
+  $('saveProfileBtn').addEventListener('click',()=>{clearTimeout(nameTimer);saveName(true);});
+  $('menuPlay').addEventListener('click',()=>showGame('open'));
+  $('menuModes').addEventListener('click',()=>{hideMenus();modes.classList.remove('hidden')});
+  $('btnMode').addEventListener('click',()=>{if(!playing)return;setPause(true);hud.classList.remove('active');hideMenus();modes.classList.remove('hidden');});
+  $('modeBack').addEventListener('click',()=>{if(playing){setPause(false);hideMenus();hud.classList.add('active');}else showMain();});
+  $('modeOpenWorld').addEventListener('click',()=>showGame('open'));
+  $('modeArena').addEventListener('click',()=>{hideMenus();arena.classList.remove('hidden')});
+  $('arenaBack').addEventListener('click',()=>{hideMenus();if(playing){modes.classList.remove('hidden');}else modes.classList.remove('hidden');});
+  $('arenaStart').addEventListener('click',()=>{
+    const opp=$('arenaOpp').value, diff=$('arenaDifficulty').value;
+    showGame('arena');
+    if(window.JKM && JKM.rpg && JKM.rpg.startArena) JKM.rpg.startArena(opp,diff);
+  });
+  $('menuSettings').addEventListener('click',()=>{hideMenus();settings.classList.remove('hidden')});
+  $('btnSettingsHud').addEventListener('click',()=>{if(!playing)return;setPause(true);hud.classList.remove('active');hideMenus();settings.classList.remove('hidden');});
+  $('settingsBack').addEventListener('click',()=>{if(playing){setPause(false);hideMenus();hud.classList.add('active');}else showMain();});
+  $('fullscreenBtn').addEventListener('click',async()=>{
+    try { if(!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); $('settingsStatus').textContent='Permintaan fullscreen berhasil diproses.'; }
+    catch(e){$('settingsStatus').textContent='Fullscreen tidak didukung di browser ini. Coba buka game dari Chrome atau mode aplikasi.';}
+  });
+  $('rotateBtn').addEventListener('click',async()=>{
+    try { if(screen.orientation && screen.orientation.lock){await screen.orientation.lock('landscape');$('settingsStatus').textContent='Layar diminta terkunci ke lanskap.';} else {$('settingsStatus').textContent='Browser tidak mendukung kunci rotasi. Putar HP secara manual dan aktifkan rotasi otomatis.';} }
+    catch(e){$('settingsStatus').textContent='Kunci rotasi ditolak browser. Aktifkan rotasi otomatis HP lalu putar perangkat.';}
+  });
+  const Q=()=>window.JKM&&JKM.Quality, S=()=>window.JKM&&JKM.rpg&&JKM.rpg.Stats;
+  if(Q()){
+    $('qualitySelect').value=JKM.Quality.settings.quality;
+    $('cameraSelect').value=String(JKM.Quality.settings.camera);
+    if(![...$('cameraSelect').options].some(o=>o.value===$('cameraSelect').value)){const o=document.createElement('option');o.value=$('cameraSelect').value;o.textContent='Kustom';$('cameraSelect').appendChild(o);$('cameraSelect').value=o.value;}
+    const mv=JKM.Quality.settings.music, sv=JKM.Quality.settings.sfx;
+    $('musicVolume').value=mv;$('musicVolumeText').textContent=Math.round(mv*100)+'%';
+    $('sfxVolume').value=sv;$('sfxVolumeText').textContent=Math.round(sv*100)+'%';
+    if(JKM.rpg&&JKM.rpg.Audio){JKM.rpg.Audio.setMusicVolume(mv);JKM.rpg.Audio.setSfxVolume(sv);}
+  }
+  $('qualitySelect').addEventListener('change',e=>{
+    if(Q()){JKM.Quality.set(e.target.value);JKM.Game.resize();}
+    $('settingsStatus').textContent='Grafis '+(Q()?JKM.Quality.cur().label:'')+' diterapkan dan disimpan. Jika FPS turun, pilih Rendah.';
+  });
+  $('cameraSelect').addEventListener('change',e=>{const v=Number(e.target.value);if(window.JKM){JKM.Config.camera.sens=v;if(Q()){JKM.Quality.settings.camera=v;JKM.Quality.saveSettings();}}$('settingsStatus').textContent='Sensitivitas kamera diperbarui.';});
+  $('musicVolume').addEventListener('input',e=>{const v=Number(e.target.value);if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.setMusicVolume(v);if(Q())JKM.Quality.settings.music=v;$('musicVolumeText').textContent=Math.round(v*100)+'%';});
+  $('musicVolume').addEventListener('change',()=>{if(Q())JKM.Quality.saveSettings();});
+  $('sfxVolume').addEventListener('input',e=>{const v=Number(e.target.value);if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.setSfxVolume(v);if(Q())JKM.Quality.settings.sfx=v;$('sfxVolumeText').textContent=Math.round(v*100)+'%';});
+  $('sfxVolume').addEventListener('change',()=>{if(Q())JKM.Quality.saveSettings();});
+  /* V1.1: kamera, crosshair, master volume */
+  const QS=()=>Q()&&JKM.Quality.settings, sv2=()=>{if(Q())JKM.Quality.saveSettings();};
+  function applyCross(){const s=QS(); if(!s)return; const c=$('crosshair'); c.style.display=s.crosshair?'block':'none'; c.style.setProperty('--cs',s.crossSize); c.style.opacity=s.crossAlpha;}
+  function syncCam(){const s=QS(); if(!s)return; $('camModeSel').value=s.camMode; $('camDist').value=s.camDist; $('camDistText').textContent=Number(s.camDist).toFixed(1); $('camVert').checked=s.camVert!==false; $('camInvert').checked=!!s.camInvert; $('crossOn').checked=!!s.crosshair; $('crossSize').value=s.crossSize; $('crossSizeText').textContent=Number(s.crossSize).toFixed(1)+'×'; $('crossAlpha').value=s.crossAlpha; $('crossAlphaText').textContent=Math.round(s.crossAlpha*100)+'%'; $('masterVolume').value=s.master; $('masterVolumeText').textContent=Math.round(s.master*100)+'%'; $('musicVolume').value=s.music; $('sfxVolume').value=s.sfx; applyCross(); if(JKM.rpg&&JKM.rpg.Audio){JKM.rpg.Audio.setMasterVolume(s.master);} }
+  if(Q()) syncCam();
+  window.JKM_syncSettings=syncCam;
+  $('camModeSel').addEventListener('change',e=>{const s=QS();if(s){s.camMode=e.target.value;sv2();}});
+  $('btnCam').addEventListener('click',()=>{const s=QS();if(!s||!playing)return;s.camMode=s.camMode==='first'?'third':'first';$('camModeSel').value=s.camMode;sv2();});
+  $('camDist').addEventListener('input',e=>{const s=QS();if(s){s.camDist=Number(e.target.value);$('camDistText').textContent=s.camDist.toFixed(1);}});
+  $('camDist').addEventListener('change',sv2);
+  $('camVert').addEventListener('change',e=>{const s=QS();if(s){s.camVert=e.target.checked;sv2();}});
+  $('camInvert').addEventListener('change',e=>{const s=QS();if(s){s.camInvert=e.target.checked;sv2();}});
+  $('crossOn').addEventListener('change',e=>{const s=QS();if(s){s.crosshair=e.target.checked;applyCross();sv2();}});
+  $('crossSize').addEventListener('input',e=>{const s=QS();if(s){s.crossSize=Number(e.target.value);$('crossSizeText').textContent=s.crossSize.toFixed(1)+'×';applyCross();}});
+  $('crossSize').addEventListener('change',sv2);
+  $('crossAlpha').addEventListener('input',e=>{const s=QS();if(s){s.crossAlpha=Number(e.target.value);$('crossAlphaText').textContent=Math.round(s.crossAlpha*100)+'%';applyCross();}});
+  $('crossAlpha').addEventListener('change',sv2);
+  $('masterVolume').addEventListener('input',e=>{const s=QS();if(s){s.master=Number(e.target.value);$('masterVolumeText').textContent=Math.round(s.master*100)+'%';if(JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.setMasterVolume(s.master);}});
+  $('masterVolume').addEventListener('change',sv2);
+
+  /* ---- Salin Data / Pulihkan Data ---- */
+  const status=(t,ok)=>notify(t,ok);
+  let pending=null;
+  function hideConfirm(){pending=null;$('importConfirm').classList.add('hidden');}
+  $('copyDataBtn').addEventListener('click',()=>{
+    if(!S()){status('Sistem data belum siap. Coba lagi sebentar.',false);return;}
+    saveName(false); S().saveLocal();
+    const text=S().exportString();
+    $('exportBox').value=text; $('exportArea').classList.remove('hidden');
+    status('Salinan data dibuat. Tekan "Salin ke Clipboard" atau unduh file cadangan.',true);
+    $('exportBox').scrollIntoView({block:'nearest'});
+  });
+  $('clipBtn').addEventListener('click',async()=>{
+    const text=$('exportBox').value; if(!text){status('Belum ada data. Tekan Salin Data dulu.',false);return;}
+    try{ await navigator.clipboard.writeText(text); status('Data berhasil disalin ke clipboard. Simpan di tempat aman.',true); }
+    catch(e){
+      const ta=$('exportBox'); ta.removeAttribute('readonly'); ta.focus(); ta.select(); let ok=false; try{ok=document.execCommand('copy');}catch(_){ } ta.setAttribute('readonly','');
+      status(ok?'Data berhasil disalin ke clipboard.':'Clipboard tidak tersedia di sini. Gunakan "Unduh File Cadangan" atau salin teks di kotak secara manual.',ok);
+    }
+  });
+  $('downloadBtn').addEventListener('click',()=>{
+    const text=$('exportBox').value; if(!text){status('Belum ada data. Tekan Salin Data dulu.',false);return;}
+    try{
+      const blob=new Blob([text],{type:'application/json'}), a=document.createElement('a'), nm=((S()&&S().profileName)||'pemain').replace(/[^A-Za-z0-9_-]+/g,'_').slice(0,24)||'pemain';
+      a.href=URL.createObjectURL(blob);a.download='jkm-elemental-cadangan-'+nm+'.json';document.body.appendChild(a);a.click();
+      setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+      status('File cadangan diminta diunduh. Cek folder Unduhan.',true);
+    }catch(e){status('Unduhan gagal. Salin teks di kotak data secara manual.',false);}
+  });
+  $('importFileBtn').addEventListener('click',()=>$('importFileInput').click());
+  $('importFileInput').addEventListener('change',e=>{
+    const f=e.target.files&&e.target.files[0]; if(!f)return;
+    if(f.size>300000){status('File terlalu besar untuk cadangan JKM.',false);e.target.value='';return;}
+    const fr=new FileReader();
+    fr.onload=()=>{e.target.value='';$('importText').value=String(fr.result);hideConfirm();status('File "'+f.name+'" terbaca. Tekan "Periksa Data".',true);};
+    fr.onerror=()=>status('File tidak bisa dibaca.',false);
+    fr.readAsText(f);
+  });
+  $('importText').addEventListener('input',hideConfirm);
+  $('importCheckBtn').addEventListener('click',()=>{
+    if(!S()){status('Sistem data belum siap.',false);return;}
+    const r=S().inspectImport($('importText').value);
+    if(!r.ok){hideConfirm();status(r.msg,false);return;}
+    pending=r;
+    $('importSummary').textContent='Nama: '+r.name+' · Level '+r.level+' · EXP '+r.exp+' · Gold '+r.gold;
+    $('importConfirm').classList.remove('hidden'); $('importConfirm').scrollIntoView({block:'nearest'});
+    status('Data valid. Konfirmasi di bawah untuk memulihkan.',true);
+  });
+  $('importNoBtn').addEventListener('click',()=>{hideConfirm();status('Pemulihan dibatalkan. Data kamu tidak berubah.',true);});
+  $('importYesBtn').addEventListener('click',()=>{
+    if(!pending||!S())return;
+    const res=S().commitImport(pending); hideConfirm();
+    if(!res.ok){status(res.msg,false);return;}
+    status('Berhasil! Memulihkan "'+res.name+'" (Lv '+res.level+'). Memuat ulang game...',true);
+    setTimeout(()=>location.reload(),1100);
+  });
+  $('resumeGame').addEventListener('click',()=>showGame(currentMode));
+  $('backToTitle').addEventListener('click',showMain);
+  window.addEventListener('keydown',e=>{if(e.code==='Escape'&&playing){setPause(true);pause.classList.remove('hidden');hud.classList.remove('active');playing=false;}});
+  showMain();
+})();
+</script>
+</body>
+</html>

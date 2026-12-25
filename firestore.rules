@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function own(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // Identitas akun (jkmId, role, gen, email, profil...) HANYA ditulis Cloud Functions. Pemilik boleh membaca miliknya sendiri.
+    match /users/{uid} {
+      allow read: if own(uid);
+      allow write: if false;
+    }
+    // Registri ID pemain: tertutup total untuk klien.
+    match /playerIds/{id} { allow read, write: if false; }
+
+    // Cloud Save: pemilik boleh MEMBACA. Menulis HANYA lewat Cloud Function saveCloud (yang memeriksa sesi aktif, gen, versi & ukuran di server).
+    match /saves/{uid} {
+      allow read: if own(uid);
+      allow write: if false;
+    }
+    match /saveBackups/{uid}/items/{item} { allow read: if own(uid); allow write: if false; }
+
+    // Sesi aktif. sessions/* (hash token) TERTUTUP total. publicSession/* hanya berisi nomor versi sesi agar perangkat lama tahu akunnya diambil alih.
+    match /sessions/{uid} { allow read, write: if false; }
+    match /publicSession/{uid} {
+      allow read: if own(uid);
+      allow write: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
