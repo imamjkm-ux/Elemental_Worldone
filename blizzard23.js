@@ -158,17 +158,39 @@
 
   /* ================= GOLEM BLIZZARD ================= */
   function buildGolem() {
-    const g = new T.Group(), p = {}, A = iceM(0xaee4f4, 0x1a6a98), D = iceM(0x6ab0d8, 0x0a3a60), Cm = iceM(0xdff6ff, 0x2a88c8);
+    /* GLACIER TITAN: siluet bungkuk, bahu lebar, rahang terbuka, tulang punggung kristal, inti dada, mantel salju, kristal mengorbit */
+    const g = new T.Group(), p = {}, A = iceM(0x5fa6cc, 0x06304c), D = iceM(0x24527a, 0x041828), R = iceM(0x3a4856, 0x060c14), F = iceM(0xe4f4ff, 0x1c4a68), Cm = iceM(0xb8e8ff, 0x1a6898);
+    const eye = glowM(0xffffff, 0.95), core = glowM(0x66e0ff, 0.95), mouthM = glowM(0x2aa8ff, 0.75);
     p.body = new T.Group(); g.add(p.body); p.body.position.y = 1.0;
-    mk('box', A, 1.0, 1.0, 0.62, 0, 0.9, 0, p.body); mk('box', D, 0.72, 0.5, 0.5, 0, 0.2, 0, p.body); mk('oct', glowM(C1, 0.95), 0.2, 0.3, 0.12, 0, 1.0, 0.34, p.body);
-    [-1, 1].forEach(function (s) { mk('oct', Cm, 0.3, 0.42, 0.3, s * 0.62, 1.38, 0, p.body); mk('cone', Cm, 0.1, 0.5, 0.1, s * 0.62, 1.82, 0, p.body); });
-    p.head = new T.Group(); p.head.position.set(0, 1.72, 0.05); p.body.add(p.head); mk('box', A, 0.5, 0.46, 0.46, 0, 0, 0, p.head);
-    mk('box', glowM(0xffffff, 0.9), 0.11, 0.05, 0.03, -0.12, 0.04, 0.24, p.head); mk('box', glowM(0xffffff, 0.9), 0.11, 0.05, 0.03, 0.12, 0.04, 0.24, p.head); mk('cone', Cm, 0.07, 0.4, 0.07, 0, 0.42, 0, p.head);
+    p.torso = new T.Group(); p.body.add(p.torso);
+    mk('box', R, 0.86, 0.5, 0.62, 0, 0.12, 0, p.torso); mk('box', D, 0.95, 0.12, 0.7, 0, 0.42, 0, p.torso);
+    mk('box', A, 1.55, 0.95, 0.85, 0, 1.0, 0.05, p.torso); [-1, 1].forEach(function (s) { mk('box', D, 0.12, 0.8, 0.9, s * 0.78, 1.0, 0.05, p.torso); mk('box', F, 0.5, 0.1, 0.5, s * 0.4, 1.5, 0.15, p.torso); });
+    p.core = mk('oct', core, 0.26, 0.34, 0.16, 0, 1.0, 0.45, p.torso); mk('tor', glowM(0xbfeaff, 0.7), 0.4, 0.4, 0.4, 0, 1.0, 0.45, p.torso);
+    for (let i = -2; i <= 2; i++) mk('cone', Cm, 0.07, 0.34 - Math.abs(i) * 0.04, 0.07, i * 0.2, 1.38 - Math.abs(i) * 0.1, 0.46, p.torso).rotation.x = 0.4;
+    mk('box', A, 1.0, 0.55, 0.65, 0, 1.78, -0.28, p.torso);
+    for (let i = 0; i < 6; i++) { const c = mk('cone', Cm, 0.12 - i * 0.008, 0.7 - Math.abs(i - 2.5) * 0.07, 0.12 - i * 0.008, (i % 2 ? 0.2 : -0.2), 2.0 - i * 0.04, -0.28 - i * 0.07, p.torso); c.rotation.x = -0.5; c.rotation.z = (i % 2 ? -0.18 : 0.18); }
     [-1, 1].forEach(function (s) {
-      const arm = new T.Group(); arm.position.set(s * 0.68, 1.32, 0); p.body.add(arm); mk('box', A, 0.3, 0.9, 0.3, 0, -0.45, 0, arm); mk('box', D, 0.4, 0.4, 0.4, 0, -1.0, 0, arm); mk('cone', Cm, 0.08, 0.35, 0.08, 0, -1.3, 0.1, arm).rotation.x = Math.PI;
-      p[s < 0 ? 'armL' : 'armR'] = arm;
-      const leg = new T.Group(); leg.position.set(s * 0.26, 0.15, 0); g.add(leg); mk('box', A, 0.34, 0.85, 0.36, 0, 0.1, 0, leg); mk('box', D, 0.4, 0.2, 0.5, 0, -0.35, 0.06, leg); p[s < 0 ? 'legL' : 'legR'] = leg;
+      mk('oct', A, 0.62, 0.5, 0.6, s * 1.02, 1.72, 0, p.torso); mk('box', F, 0.62, 0.1, 0.62, s * 1.02, 2.0, 0, p.torso);
+      for (let k = 0; k < 3; k++) { const c = mk('cone', Cm, 0.11, 0.55 + k * 0.16, 0.11, s * (0.95 + k * 0.17), 2.05 + k * 0.05, -0.05 + k * 0.07, p.torso); c.rotation.z = -s * (0.25 + k * 0.2); }
     });
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; mk('cone', F, 0.16, 0.34, 0.16, Math.cos(a) * 0.55, 1.95, Math.sin(a) * 0.45 + 0.1, p.torso).rotation.set(Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); }
+    p.head = new T.Group(); p.head.position.set(0, 2.1, 0.32); p.body.add(p.head);
+    mk('box', A, 0.5, 0.34, 0.52, 0, 0.1, 0, p.head); mk('box', D, 0.54, 0.1, 0.5, 0, 0.3, -0.04, p.head); mk('box', eye, 0.12, 0.05, 0.03, -0.13, 0.14, 0.27, p.head); mk('box', eye, 0.12, 0.05, 0.03, 0.13, 0.14, 0.27, p.head);
+    [-1, 1].forEach(function (s) { const h = mk('cone', Cm, 0.09, 0.8, 0.09, s * 0.22, 0.45, -0.1, p.head); h.rotation.set(-0.7, 0, -s * 0.35); mk('cone', F, 0.05, 0.3, 0.05, s * 0.3, 0.3, 0.2, p.head).rotation.z = -s * 0.9; for (let k = 0; k < 4; k++) mk('cone', F, 0.035, 0.12, 0.035, s * (0.13 + k * 0.1), -0.05, 0.27, p.head).rotation.x = Math.PI; });
+    p.jaw = new T.Group(); p.jaw.position.set(0, -0.06, 0.2); p.head.add(p.jaw); mk('box', D, 0.46, 0.13, 0.46, 0, -0.07, 0.02, p.jaw); for (let k = 0; k < 5; k++) mk('cone', F, 0.035, 0.12, 0.035, -0.18 + k * 0.09, 0.0, 0.2, p.jaw);
+    p.mouthGlow = mk('box', mouthM, 0.36, 0.04, 0.36, 0, -0.03, 0.02, p.jaw); p.mouth = new T.Object3D(); p.mouth.position.set(0, -0.02, 0.28); p.jaw.add(p.mouth);
+    [-1, 1].forEach(function (s) {
+      const arm = new T.Group(); arm.position.set(s * 1.05, 1.7, 0); p.body.add(arm); mk('box', A, 0.46, 0.85, 0.46, 0, -0.4, 0, arm); mk('box', F, 0.5, 0.12, 0.5, 0, -0.1, 0, arm);
+      const fore = new T.Group(); fore.position.y = -0.85; arm.add(fore); mk('oct', D, 0.34, 0.3, 0.34, 0, 0, 0, fore); mk('box', R, 0.58, 0.85, 0.58, 0, -0.45, 0.04, fore); mk('box', A, 0.6, 0.18, 0.6, 0, -0.2, 0.04, fore);
+      mk('box', A, 0.82, 0.74, 0.8, 0, -1.05, 0.06, fore); for (let k = -1; k <= 1; k++) mk('cone', Cm, 0.1, 0.3, 0.1, k * 0.24, -1.05, 0.5, fore).rotation.x = Math.PI / 2;
+      for (let k = 0; k < 3; k++) mk('cone', Cm, 0.08, 0.4, 0.08, (k - 1) * 0.22, -0.78, -0.2, fore).rotation.x = -0.6;
+      p[s < 0 ? 'armL' : 'armR'] = arm; p[s < 0 ? 'foreL' : 'foreR'] = fore; fore.rotation.x = -0.25;
+      const leg = new T.Group(); leg.position.set(s * 0.4, 1.12, 0); g.add(leg); mk('box', R, 0.55, 0.62, 0.55, 0, -0.3, 0, leg); mk('box', D, 0.62, 0.14, 0.62, 0, -0.04, 0, leg);
+      const shin = new T.Group(); shin.position.y = -0.6; leg.add(shin); mk('oct', A, 0.3, 0.26, 0.3, 0, 0, 0.1, shin); mk('box', A, 0.48, 0.5, 0.5, 0, -0.28, 0, shin); mk('box', D, 0.64, 0.2, 0.9, 0, -0.43, 0.14, shin); mk('cone', Cm, 0.09, 0.3, 0.09, 0, -0.42, 0.62, shin).rotation.x = Math.PI / 2;
+      p[s < 0 ? 'legL' : 'legR'] = leg; p[s < 0 ? 'shinL' : 'shinR'] = shin;
+    });
+    p.cloak = new T.Group(); p.torso.add(p.cloak); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI + Math.PI / 2 * 0.0; const x = Math.cos(i / 9 * Math.PI) * 0.8; const c = mk('cone', F, 0.2, 0.7, 0.14, x, 1.05 - Math.abs(x) * 0.15, -0.58, p.cloak); c.rotation.x = Math.PI; }
+    p.orbit = new T.Group(); p.orbit.position.y = 1.2; p.body.add(p.orbit); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; mk('oct', glowM(0xbfeaff, 0.75), 0.1, 0.26, 0.1, Math.cos(a) * 1.7, Math.sin(i * 1.7) * 0.5, Math.sin(a) * 1.7, p.orbit); }
     g.scale.setScalar(1.85); g.userData.p = p; return g;
   }
   const GL = B.GL = { g: null, t: 0, ax: 0, az: 0, pose: 0, poseT: 0, busy: false };
@@ -178,18 +200,23 @@
   }
   function golemOff(why) {
     const P = PL(), g = B.golem; if (!g) return; B.golem = GL.g = null; GL.busy = false; if (g.parent) g.parent.remove(g); disposeTree(g);
-    P.model.visible = true; P.model.rotation.x = 0; P.locked = false; P.grounded = true;
+    P.model.visible = true; P.model.rotation.x = 0; P.locked = false; P.grounded = true; P.camDistAdd = 0; P.camLift = 0;
     VF().burst(P.pos.x, P.pos.y + 1.6, P.pos.z, { n: 34, speed: 9, life: 0.8, s0: 1.2, s1: 0.05, c0: C3, c1: C2 }); VF().ringWave(P.pos.x, P.pos.z, 0.5, 6, C1, 0.5);
   }
   function golemTick(dt) {
     const g = B.golem; if (!g) return; const P = PL(), p = g.userData.p; GL.t += dt;
-    P.model.visible = false;
+    P.model.visible = false; P.camDistAdd = (P.camDistAdd || 0) + (6.5 - (P.camDistAdd || 0)) * Math.min(1, dt * 3); P.camLift = (P.camLift || 0) + (2.4 - (P.camLift || 0)) * Math.min(1, dt * 3);
     if (!GL.busy) { g.position.set(P.pos.x, P.pos.y, P.pos.z); g.rotation.y = P.heading; }
     const sp = hyp(P.pos.x - GL.ax, P.pos.z - GL.az) / Math.max(dt, 1e-3); GL.ax = P.pos.x; GL.az = P.pos.z; const w = Math.min(1, sp / 6), ph = GL.t * 7;
     if (GL.pose === 0) {
-      p.legL.rotation.x = Math.sin(ph) * 0.7 * w; p.legR.rotation.x = -Math.sin(ph) * 0.7 * w; p.armL.rotation.x = -Math.sin(ph) * 0.5 * w; p.armR.rotation.x = Math.sin(ph) * 0.5 * w;
-      p.body.position.y = 1.0 + Math.abs(Math.sin(ph)) * 0.08 * w + Math.sin(GL.t * 2) * 0.02; p.head.rotation.y = Math.sin(GL.t * 0.8) * 0.2; p.body.rotation.x = 0;
+      const sw = Math.sin(ph * 0.55), sl = Math.max(0, sw), sr = Math.max(0, -sw);
+      p.legL.rotation.x = sw * 0.6 * w; p.legR.rotation.x = -sw * 0.6 * w; p.shinL.rotation.x = sl * 0.7 * w; p.shinR.rotation.x = sr * 0.7 * w;
+      p.armL.rotation.x = -sw * 0.45 * w - 0.05; p.armR.rotation.x = sw * 0.45 * w - 0.05; p.foreL.rotation.x = -0.25 - Math.max(0, sw) * 0.3 * w; p.foreR.rotation.x = -0.25 - Math.max(0, -sw) * 0.3 * w;
+      const st = sw > 0 ? 1 : -1; if (w > 0.3 && st !== GL.lastSt) { GL.lastSt = st; if (hyp(P.pos.x - GM().camera.position.x, P.pos.z - GM().camera.position.z) < 30) S.shake(0.07, 0.15); emit(P.pos.x + rnd(-0.6, 0.6), P.pos.y + 0.15, P.pos.z + rnd(-0.6, 0.6), { c0: C3, c1: C2, s0: 0.5, life: 0.5, vy: 1.2 }); }
+      p.body.position.y = 1.0 - Math.abs(Math.cos(ph * 0.55)) * 0.07 * w + Math.sin(GL.t * 2) * 0.02; p.body.rotation.z = sw * 0.04 * w; p.torso.rotation.y = sw * 0.12 * w;
+      p.head.rotation.y = Math.sin(GL.t * 0.8) * 0.2; p.head.rotation.x = 0.12; p.body.rotation.x = 0.08; p.jaw.rotation.x = 0.06 + Math.sin(GL.t * 1.3) * 0.03;
     }
+    if (p.orbit) p.orbit.rotation.y += dt * 1.4; if (p.core) { const k = 0.9 + 0.2 * Math.sin(GL.t * 4); p.core.scale.set(0.26 * k, 0.34 * k, 0.16); }
     if (g.userData.clamp) { /* tidak dipakai */ }
     if (Math.random() < dt * 8) emit(P.pos.x + rnd(-0.8, 0.8), P.pos.y + rnd(0.2, 3.2), P.pos.z + rnd(-0.8, 0.8), { c0: C3, c1: C2, s0: 0.3, life: 0.6, vy: 0.5 });
   }
@@ -202,12 +229,13 @@
     const cx = P.pos.x, cz = P.pos.z, cy = P.pos.y; let t = 0, swapped = false; const fov0 = G.camera.fov;
     const cr = new T.Group(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; mk('cone', glowM(C3, 0.9), 0.35, 2.4 + rnd(0, 1.5), 0.35, Math.cos(a) * 1.6, 1.0, Math.sin(a) * 1.6, cr).rotation.z = Math.cos(a) * 0.7; }
     cr.position.set(cx, cy, cz); fxObj(cr, 1.1, function (k) { cr.scale.setScalar(0.5 + k * 1.1); cr.rotation.y += 0.12; cr.children.forEach(function (c) { c.material.opacity = 0.9 * (1 - k * k); }); });
+    const pil = mk('cyl', glowM(C3, 0.5), 1.6, 14, 1.6, cx, cy + 7, cz); pil.material.side = T.DoubleSide; fxObj(pil, 2.0, function (k) { pil.scale.set(1.6 * (1 - k * 0.6) + Math.sin(k * 20) * 0.1, 14, 1.6 * (1 - k * 0.6)); pil.material.opacity = 0.5 * Math.sin(Math.min(1, k * 1.3) * Math.PI); });
     SK.fx(function (dt) {
-      t += dt; const k = t / 1.0; G.camera.fov = fov0 - Math.sin(Math.min(1, k) * Math.PI) * 9; G.camera.updateProjectionMatrix();
-      if (Math.random() < 0.9) emit(cx + rnd(-1.2, 1.2), cy + rnd(0, 2.4), cz + rnd(-1.2, 1.2), { c0: C3, c1: C2, s0: 0.7, life: 0.6, vy: 2 });
-      if (!swapped && t >= 0.55) { swapped = true; golemOn(); const g = B.golem, s = g.scale.x; g.scale.setScalar(0.4); GL.grow = 0; snd('boom'); S.shake(0.4, 0.6); VF().ringWave(cx, cz, 1, 14, C1, 0.7); VF().burst(cx, cy + 1.5, cz, { n: 46, speed: 12, life: 0.9, s0: 1.4, s1: 0.06, c0: C3, c1: C2 }); GL.sc = s; }
-      if (swapped && B.golem) { GL.grow += dt; B.golem.scale.setScalar(Math.min(GL.sc, 0.4 + (GL.sc - 0.4) * Math.min(1, GL.grow / 0.4))); }
-      if (t >= 1.0) { G.camera.fov = fov0; G.camera.updateProjectionMatrix(); B.busy = false; P.locked = false; if (B.golem) B.golem.scale.setScalar(GL.sc); return true; } return false;
+      t += dt; const k = t / 2.0; G.camera.fov = fov0 - Math.sin(Math.min(1, k) * Math.PI) * 11; G.camera.updateProjectionMatrix();
+      for (let i = 0; i < 2; i++) { const a = rnd(0, TAU), rr = rnd(2.5, 5) * (1 - Math.min(1, t / 1.2) * 0.6); emit(cx + Math.cos(a) * rr, cy + rnd(0, 4), cz + Math.sin(a) * rr, { c0: C3, c1: C2, s0: 0.6, life: 0.7, vx: -Math.sin(a) * 5, vz: Math.cos(a) * 5, vy: 1.5 }); }
+      if (!swapped && t >= 1.0) { swapped = true; golemOn(); const g = B.golem, s = g.scale.x; g.scale.setScalar(0.4); GL.grow = 0; snd('boom'); S.shake(0.6, 0.9); VF().flash('#ffffff', 0.35, 0.4); VF().ringWave(cx, cz, 1, 16, C1, 0.8); VF().ringWave(cx, cz, 1, 9, C3, 0.6); VF().burst(cx, cy + 1.5, cz, { n: 60, speed: 13, life: 1.0, s0: 1.5, s1: 0.06, c0: C3, c1: C2 }); GL.sc = s; }
+      if (swapped && B.golem) { GL.grow += dt; const e = Math.min(1, GL.grow / 0.9), ov = 1 + Math.sin(e * Math.PI) * 0.12; B.golem.scale.setScalar(Math.min(GL.sc * 1.12, (0.4 + (GL.sc - 0.4) * e) * ov)); if (Math.random() < 0.8) emit(cx + rnd(-2, 2), cy + 0.3, cz + rnd(-2, 2), { c0: C3, c1: C2, s0: 0.8, life: 0.8, vy: 3 }); }
+      if (t >= 2.0) { G.camera.fov = fov0; G.camera.updateProjectionMatrix(); B.busy = false; P.locked = false; if (B.golem) B.golem.scale.setScalar(GL.sc); return true; } return false;
     });
     /* pusaran es: membekukan musuh 4 dtk */
     setTimeout(function () {
@@ -215,7 +243,7 @@
       vx.position.set(q.x, q.y, q.z); fxObj(vx, 1.6, function (k, tt, dt) { vx.rotation.y += dt * 9; vx.scale.setScalar(1 + k * 3.2); vx.children.forEach(function (c) { c.material.opacity = 0.85 * (1 - k); }); });
       VF().ringWave(q.x, q.z, 1.5, 13, C1, 0.9);
       near(q.x, q.z, 13).forEach(function (m) { hit(m, 1.4, 'ice', { freeze: 4, slow: { t: 5, f: 0.4 } }, q); });
-    }, 600);
+    }, 1100);
     startGolemMode(); return 35;
   }
   function startGolemMode() { U.startMode('golem', 30); }
@@ -225,10 +253,10 @@
   function gBreath() {
     const P = PL(), g = B.golem, p = g.userData.p; if (GL.busy) return false; GL.busy = true; const a = aimVec(); U.face({ x: a.x, z: a.z }); P.locked = true; snd('roar');
     const ang = Math.atan2(a.x, a.z), R0 = 13, HALF = 0.62; let t = 0, ticks = 0; const done = [];
-    pose(2.0, function (k, q, tt) { q.head.rotation.x = k < 0.3 ? -0.5 * (k / 0.3) : -0.5 + 0.3; q.body.rotation.x = -0.25 * Math.sin(Math.min(1, k * 2) * Math.PI / 1.4); q.armL.rotation.x = -0.4; q.armR.rotation.x = -0.4; g.rotation.y = ang; }, function () { GL.busy = false; P.locked = false; });
+    pose(2.0, function (k, q, tt) { const op = k < 0.2 ? k / 0.2 : (k > 0.85 ? (1 - k) / 0.15 : 1); q.jaw.rotation.x = op * 0.95; q.mouthGlow.scale.set(0.36, 0.04 + op * 0.3, 0.36); q.head.rotation.x = k < 0.3 ? -0.5 * (k / 0.3) : -0.5 + 0.3; q.body.rotation.x = -0.25 * Math.sin(Math.min(1, k * 2) * Math.PI / 1.4); q.armL.rotation.x = -0.4; q.armR.rotation.x = -0.4; g.rotation.y = ang; }, function () { GL.busy = false; P.locked = false; });
     SK.fx(function (dt) {
-      t += dt; if (t < 0.5) return false; const q = PL().pos;
-      for (let i = 0; i < 3; i++) { const d = rnd(1, R0), aa = ang + rnd(-HALF, HALF) * Math.min(1, 0.35 + d / R0); emit(q.x + Math.sin(aa) * d, q.y + 1.9 - d * 0.04, q.z + Math.cos(aa) * d, { c0: C3, c1: C2, s0: 0.5 + d * 0.07, s1: 1.4, life: 0.5, vx: Math.sin(aa) * 8, vz: Math.cos(aa) * 8, vy: 0.4 }); }
+      t += dt; if (t < 0.5) return false; const q = PL().pos; const mw = new T.Vector3(); if (p.mouth) { g.updateMatrixWorld(true); p.mouth.getWorldPosition(mw); } else mw.set(q.x, q.y + 4, q.z);
+      for (let i = 0; i < 3; i++) { const d = rnd(0.5, R0), aa = ang + rnd(-HALF, HALF) * Math.min(1, d / R0 * 0.9); emit(mw.x + Math.sin(aa) * d, mw.y - d * 0.12, mw.z + Math.cos(aa) * d, { c0: C3, c1: C2, s0: 0.5 + d * 0.07, s1: 1.4, life: 0.5, vx: Math.sin(aa) * 8, vz: Math.cos(aa) * 8, vy: 0.4 }); }
       if ((t - 0.5) / 0.3 > ticks) { ticks++; near(q.x, q.z, R0).forEach(function (m) { const dx = m.pos.x - q.x, dz = m.pos.z - q.z, d = hyp(dx, dz) || 1, cs = (dx * Math.sin(ang) + dz * Math.cos(ang)) / d; if (cs > Math.cos(HALF)) { hit(m, 0.9, 'ice', { freeze: 4, slow: { t: 5, f: 0.4 } }, q); if (done.indexOf(m) < 0) done.push(m); } }); }
       return t >= 1.6;
     });

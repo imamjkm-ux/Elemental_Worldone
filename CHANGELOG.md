@@ -342,4 +342,8 @@ Perangkat Android asli, audio (didengar), keseimbangan jangka panjang, dan perma
 - quest23.js: serangan per kelas (Tempur/Bara/Es), ultimate Raja, animasi kekalahan Raja.
 - cam29.js: kamera sinematik tembus-pandang untuk penghalang.
 - Zeus: marmer digelapkan (tidak silau), awan diturunkan/transparan.
-- BELUM: Colosseum diperbesar, penjara baru, sinematik pemberian Blizzard, rework Napas Golem Es & FX Blizzard, Tainted Guardian, Golem Batu.
+- Golem Blizzard pemain (Glacier Titan): model baru berbeda dari semua Golem lain, tinggi ~6 m (lebih kecil dari Raja Es); rahang terbuka sinkron dengan Napas Es; jalan berat dengan lutut/hentakan; transformasi 2 dtk dengan pilar cahaya + pusaran salju; kamera ditarik saat jadi Golem.
+- Sinematik pemberian Blizzard: animasi pemain (tangan terangkat, melayang, kristal mengorbit, salju).
+- Colosseum Es diperbesar (rIn 19.5 / rOut 32) + 8 menara emas, loge raja, tiang gerbang.
+- BELUM: penjara baru & penjaga bervariasi, FX skill Blizzard, Tainted Guardian, Golem Batu, audit collision Zeus.
+- AKUN: tombol "AKUN & CLOUD SAVE" kini selalu membuka halaman Akun (Masuk/Daftar) walau Firebase belum dikonfigurasi; ada banner + status backend, tombol aksi dinonaktifkan (tidak ada login palsu). Popup "Backend belum dikonfigurasi" dihapus.
