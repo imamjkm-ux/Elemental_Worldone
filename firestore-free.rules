@@ -1,0 +1,85 @@
+rules_version = '2';
+/* JKM Elemental World - MODE GRATIS (paket Spark, tanpa Cloud Functions).
+   Tempel seluruh isi file ini di Firebase Console -> Firestore Database -> Rules -> Publish.
+   Sesi tunggal dijaga DI SINI (server Firebase): save hanya diterima bila token + versi sesi di dokumen save
+   sama dengan sesi aktif. Token aktif TIDAK bisa dibaca klien. Lihat AUDIT_SESI_GRATIS.md untuk batas jaminannya. */
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function own(uid) { return signedIn() && request.auth.uid == uid; }
+    function verified() { return request.auth.token.email_verified == true; }
+    function doc(path) { return /databases/$(database)/documents/$(path); }
+    function sess(uid) { return get(doc('sessions/' + uid)).data; }
+    function sinfo(uid) { return get(doc('sessionInfo/' + uid)).data; }
+
+    /* Profil akun. Dibuat SEKALI bersama playerIds/{angka} (JKM ID unik, permanen). Tidak bisa diubah kecuali gen (reset progres). */
+    match /users/{uid} {
+      allow read: if own(uid);
+      allow create: if own(uid) && verified()
+        && request.resource.data.keys().hasOnly(['email', 'createdAt', 'gen', 'jkmId', 'jkmIdAt', 'role', 'maxLevel', 'permAch', 'pub'])
+        && request.resource.data.role == 'player' && request.resource.data.gen == 1
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.jkmId.matches('JKM-[0-9]{6}')
+        && existsAfter(doc('playerIds/' + request.resource.data.jkmId.replace('JKM-', '')))
+        && getAfter(doc('playerIds/' + request.resource.data.jkmId.replace('JKM-', ''))).data.uid == uid;
+      allow update: if own(uid) && verified()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gen', 'resetAt'])
+        && request.resource.data.gen == resource.data.gen + 1
+        && getAfter(doc('saves/' + uid)).data.gen == request.resource.data.gen
+        && getAfter(doc('saves/' + uid)).data.tok == sess(uid).tok;
+      allow delete: if false;
+    }
+    /* Registri JKM ID: dibuat sekali, tidak bisa diubah/dihapus. Bentrok angka = create gagal = klien mencoba angka lain. */
+    match /playerIds/{n} {
+      allow read: if false;
+      allow create: if own(request.resource.data.uid) && verified() && n.matches('[0-9]{6}')
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && getAfter(doc('users/' + request.auth.uid)).data.jkmId == 'JKM-' + n;
+      allow update, delete: if false;
+    }
+    /* SESI AKTIF - dua dokumen:
+       sessions/{uid}     = {tok, ver}  TOKEN RAHASIA. TIDAK BISA DIBACA klien mana pun (read: false); hanya Rules yang membacanya.
+                            Perangkat lama yang masih login tidak bisa melihat token perangkat baru.
+       sessionInfo/{uid}  = {ver, label, exp, open, ...} tanpa token; dibaca klien untuk mendeteksi "akunmu diambil alih".
+       Login baru (takeover) menaikkan ver tepat +1 di KEDUA dokumen dalam satu transaksi. */
+    match /sessions/{uid} {
+      allow read: if false;
+      allow create, update: if own(uid) && verified()
+        && request.resource.data.keys().hasOnly(['tok', 'ver'])
+        && request.resource.data.tok is string && request.resource.data.tok.size() == 64
+        && request.resource.data.ver == (resource == null ? 1 : resource.data.ver + 1)
+        && getAfter(doc('sessionInfo/' + uid)).data.ver == request.resource.data.ver;
+      allow delete: if false;
+    }
+    match /sessionInfo/{uid} {
+      allow read: if own(uid);
+      allow create: if own(uid) && verified()
+        && request.resource.data.keys().hasOnly(['ver', 'exp', 'lastSeen', 'startedAt', 'label', 'open'])
+        && request.resource.data.ver == 1 && getAfter(doc('sessions/' + uid)).data.ver == 1;
+      allow update: if own(uid) && verified()
+        && request.resource.data.keys().hasOnly(['ver', 'exp', 'lastSeen', 'startedAt', 'label', 'open'])
+        && (request.resource.data.ver == resource.data.ver
+            || (request.resource.data.ver == resource.data.ver + 1 && getAfter(doc('sessions/' + uid)).data.ver == request.resource.data.ver));
+      allow delete: if false;
+    }
+    /* CLOUD SAVE. Tulis hanya bila: token sesi cocok sesi aktif, gen sama dengan akun, rev naik tepat 1 (anti-timpa), ukuran wajar. */
+    match /saves/{uid} {
+      allow read: if own(uid);
+      allow create, update: if own(uid) && verified()
+        && request.resource.data.keys().hasOnly(['gen', 'savedAt', 'v', 'data', 'device', 'rev', 'tok', 'sver'])
+        && request.resource.data.tok is string && request.resource.data.tok.size() == 64
+        && request.resource.data.tok == sess(uid).tok
+        && request.resource.data.sver == sinfo(uid).ver && sinfo(uid).open == true
+        && request.resource.data.gen == getAfter(doc('users/' + uid)).data.gen
+        && request.resource.data.data is string && request.resource.data.data.size() < 800000
+        && request.resource.data.rev == (resource == null ? 1 : resource.data.rev + 1);
+      allow delete: if false;
+    }
+    match /saveBackups/{uid}/items/{item} {
+      allow read: if own(uid);
+      allow create: if own(uid) && verified() && request.resource.data.data is string && request.resource.data.data.size() < 800000;
+      allow update, delete: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

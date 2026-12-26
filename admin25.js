@@ -58,7 +58,7 @@
   D.close = function () { if (ov) ov.style.display = 'none'; };
   D.open = async function () {
     ensure(); ov.style.display = 'flex'; msgT = ''; render('<div class="ad-card"><button class="ad-x" data-a="close">×</button><h2>Developer Admin</h2><div class="ad-m ok">Memeriksa…</div></div>');
-    try { info = await A._B().call('ownerStatus'); } catch (e) { info = null; render('<div class="ad-card"><button class="ad-x" data-a="close">×</button><h2>Developer Admin</h2><div class="ad-m">' + esc(e.message || 'Backend tidak tersedia') + '</div></div>'); return; } draw();
+    try { info = await A._B().call('ownerStatus'); } catch (e) { info = null; render('<div class="ad-card"><button class="ad-x" data-a="close">×</button><h2>Developer Admin</h2><div class="ad-m">' + esc(e.message || 'Backend tidak tersedia') + '</div></div>'); return; } if (A._B().name === 'firebase-free' && info.isOwner && !D.session) { try { const r = await A._B().call('ownerAdminLogin', {}); if (r.ok) D.session = { token: r.token, exp: r.exp }; } catch (e) { } } draw();
   };
   function render(h) { ov.innerHTML = h; }
   function left() { return D.session ? Math.max(0, D.session.exp - Date.now()) : 0; }

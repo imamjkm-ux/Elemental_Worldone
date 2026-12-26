@@ -347,3 +347,5 @@ Perangkat Android asli, audio (didengar), keseimbangan jangka panjang, dan perma
 - Colosseum Es diperbesar (rIn 19.5 / rOut 32) + 8 menara emas, loge raja, tiang gerbang.
 - BELUM: penjara baru & penjaga bervariasi, FX skill Blizzard, Tainted Guardian, Golem Batu, audit collision Zeus.
 - AKUN: tombol "AKUN & CLOUD SAVE" kini selalu membuka halaman Akun (Masuk/Daftar) walau Firebase belum dikonfigurasi; ada banner + status backend, tombol aksi dinonaktifkan (tidak ada login palsu). Popup "Backend belum dikonfigurasi" dihapus.
+- V2.9.2: MODE GRATIS akun (Firebase Spark, tanpa Cloud Functions): backend klien langsung ke Firestore + `firestore-free.rules` (sesi tunggal via token tersembunyi `sessions/{uid}` + `sessionInfo/{uid}`), `GRATIS_SETUP.md`, `AUDIT_SESI_GRATIS.md`. Mode Functions tetap ada (`mode:"functions"`). Autosave 45 dtk / heartbeat 4 mnt di mode gratis.
+- V2.9.2: Panel Owner mode gratis: role 'owner' diisi manual di Firestore Console; tombol Developer Admin muncul untuk akun itu (lihat GRATIS_SETUP.md bagian D).

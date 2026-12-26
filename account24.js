@@ -10,12 +10,13 @@
   const note = function (m) { A.log.push(m); if (A.log.length > 60) A.log.shift(); };
   /* ========== Backend: Firebase (nyata) ========== */
   function FirebaseBackend(cfg) {
-    const B = { name: 'firebase' }; let fb, auth, fs, fn;
+    const direct = cfg.mode !== 'functions';   /* default: MODE GRATIS (Spark), tanpa Cloud Functions */
+    const B = { name: direct ? 'firebase-free' : 'firebase' }; let fb, auth, fs, fn;
     const load = function (src) { return new Promise(function (ok, no) { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = function () { no(new Error('Gagal memuat ' + src)); }; document.head.appendChild(e); }); };
     B.init = async function () {
       const v = '10.12.2', base = 'https://www.gstatic.com/firebasejs/' + v + '/firebase-';
-      if (!window.firebase) { await load(base + 'app-compat.js'); await Promise.all([load(base + 'auth-compat.js'), load(base + 'firestore-compat.js'), load(base + 'functions-compat.js')]); }
-      fb = window.firebase; if (!fb.apps.length) fb.initializeApp(cfg); auth = fb.auth(); fs = fb.firestore(); fn = fb.app().functions(cfg.functionsRegion || 'asia-southeast2');
+      if (!window.firebase) { await load(base + 'app-compat.js'); await Promise.all([load(base + 'auth-compat.js'), load(base + 'firestore-compat.js')].concat(direct ? [] : [load(base + 'functions-compat.js')])); }
+      fb = window.firebase; if (!fb.apps.length) fb.initializeApp(cfg); auth = fb.auth(); fs = fb.firestore(); if (!direct) fn = fb.app().functions(cfg.functionsRegion || 'asia-southeast2');
       auth.useDeviceLanguage && auth.useDeviceLanguage();
     };
     B.onAuth = function (cb) { auth.onAuthStateChanged(function (u) { cb(u ? { uid: u.uid, email: u.email, verified: u.emailVerified, provider: (u.providerData[0] || {}).providerId } : null); }); };
@@ -36,6 +37,92 @@
     B.startSession = function (ifFree, label) { return B.call('startSession', { ifFree: !!ifFree, label: label }); }; B.heartbeat = function () { return B.call('heartbeat'); }; B.endSession = function () { return B.call('endSession'); };
     B.watchSession = function (cb) { return fs.doc('publicSession/' + cu().uid).onSnapshot(function (d) { cb(d.exists ? d.data() : null); }, function () { }); };
     B.saveCloud = function (gen, savedAt, data, baseRev, force) { return B.call('saveCloud', { gen: gen, savedAt: savedAt, data: data, baseRev: baseRev, force: !!force, device: A.deviceLabel() }); };   // satu-satunya jalan menulis save: server memeriksa sesi
+    /* ===== MODE GRATIS: semua lewat Firestore + Rules (firestore-free.rules). Tanpa Cloud Functions. ===== */
+    if (direct) {
+      const FS = function () { return fb.firestore.FieldValue; };
+      const T = function (p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(Object.assign(new Error('network timeout'), { code: 'unavailable' })); }, ms || 15000); })]); };
+      const hex = function (n) { const a = new Uint8Array(n / 2); (window.crypto || window.msCrypto).getRandomValues(a); return Array.from(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); };
+      const D = function (p) { return fs.doc(p); }, uid = function () { return cu().uid; };
+      const SE = function (c) { return new Error(c + ': ' + (c === 'SESSION_REPLACED' ? 'Akun digunakan di perangkat lain.' : 'Sesi berakhir.')); };
+      const mine = function (d) { return !!(d && A.sess && d.ver === A.sess.ver && d.open !== false); };   /* token TIDAK bisa dibaca klien: kepemilikan dinilai dari ver; Rules memeriksa token */
+      const NOFN = function () { throw new Error('Fitur ini butuh Cloud Functions (paket Blaze). Mode gratis tidak mendukungnya.'); };
+      /* Owner (mode gratis): peran 'owner' HANYA bisa diisi lewat Firebase Console (Rules menolak klien menulis role). Klien membaca users/{uid}.role. */
+      const isOwnerNow = async function () { const u = cu(); if (!u || !u.emailVerified) return false; const d = await D('users/' + u.uid).get(); return !!(d.exists && d.data().role === 'owner'); };
+      B.call = async function (n, a) {
+        if (n === 'ownerStatus') return { isOwner: await isOwnerNow(), canInit: false, adminPasswordSet: true, lockedMs: 0 };
+        if (n === 'ownerAdminLogin') { if (!(await isOwnerNow())) return { ok: false, error: 'Akses ditolak.' }; return { ok: true, token: 'free-' + hex(16), exp: Date.now() + 30 * 60000 }; }
+        if (n === 'ownerAdminLogout') return { ok: true };
+        if (n === 'adminCommand') { if (!(await isOwnerNow())) throw new Error('Akses ditolak.'); return { ok: true, cmd: a.cmd, args: a.args || {} }; }
+        return NOFN();
+      };
+      B.bootstrap = async function () {
+        for (let i = 0; i < 12; i++) {
+          const n = String(100000 + Math.floor(Math.random() * 900000)), id = 'JKM-' + n;
+          try {
+            const res = await T(fs.runTransaction(async function (tx) {
+              const ur = D('users/' + uid()), us = await tx.get(ur); if (us.exists) return { jkmId: us.data().jkmId, created: false };
+              tx.set(D('playerIds/' + n), { uid: uid(), createdAt: Date.now() });
+              tx.set(ur, { email: String(cu().email || '').toLowerCase(), createdAt: Date.now(), gen: 1, jkmId: id, jkmIdAt: Date.now(), role: 'player', maxLevel: 1, permAch: [] });
+              return { jkmId: id, created: true };
+            }));
+            return res;
+          } catch (e) { if (e && e.code === 'permission-denied' && i < 11) continue; throw e; }   // angka bentrok -> coba angka lain
+        }
+        throw new Error('Gagal membuat JKM ID, coba lagi.');
+      };
+      B.claimId = function () { return B.bootstrap(); }; B.syncSummary = function () { return Promise.resolve({}); };
+      B.startSession = function (ifFree, label) {
+        return T(fs.runTransaction(async function (tx) {
+          const ir = D('sessionInfo/' + uid()), s0 = await tx.get(ir), d = s0.exists ? s0.data() : null, active = !!(d && d.open !== false && (d.exp || 0) > Date.now());
+          if (active && ifFree) return { ok: false, needTakeover: true, label: d.label || 'Perangkat lain' };
+          const ver = ((d && d.ver) || 0) + 1, tok = hex(64), lb = String(label || 'Perangkat').slice(0, 40);
+          tx.set(D('sessions/' + uid()), { tok: tok, ver: ver });
+          tx.set(ir, { ver: ver, exp: Date.now() + 15 * 60000, lastSeen: Date.now(), startedAt: Date.now(), label: lb, open: true });
+          return { ok: true, token: tok, ver: ver, tookOver: active };
+        }));
+      };
+      B.heartbeat = function () {
+        return T(fs.runTransaction(async function (tx) {
+          const r = D('sessionInfo/' + uid()), s0 = await tx.get(r), d = s0.exists ? s0.data() : null; if (!mine(d)) throw SE('SESSION_REPLACED');
+          tx.update(r, { ver: d.ver, lastSeen: Date.now(), exp: Date.now() + 15 * 60000, open: true }); return { ok: true, ver: d.ver };
+        }));
+      };
+      B.endSession = function () {
+        return T(fs.runTransaction(async function (tx) {
+          const r = D('sessionInfo/' + uid()), s0 = await tx.get(r), d = s0.exists ? s0.data() : null; if (!mine(d)) return { ok: true, already: true };
+          tx.update(r, { ver: d.ver, exp: 0, open: false }); return { ok: true };
+        }));
+      };
+      B.watchSession = function (cb) { return D('sessionInfo/' + uid()).onSnapshot(function (d) { cb(d.exists ? { ver: d.data().ver, label: d.data().label } : null); }, function () { }); };
+      B.saveCloud = async function (gen, savedAt, data, baseRev, force) {
+        let p; if (typeof data !== 'string' || data.length < 20 || data.length >= 800000) throw new Error('Data save tidak valid.');
+        try { p = JSON.parse(data); } catch (e) { throw new Error('Data save bukan JSON.'); } if (!p || typeof p !== 'object' || !(Number(p.level) >= 1)) throw new Error('Data save kosong/tidak lengkap ditolak.');
+        try {
+          return await T(fs.runTransaction(async function (tx) {
+            const ss = await tx.get(D('sessionInfo/' + uid())); if (!mine(ss.exists ? ss.data() : null)) throw SE('SESSION_REPLACED');
+            const us = await tx.get(D('users/' + uid())); if (!us.exists) throw new Error('Akun belum diinisialisasi.'); if (gen !== us.data().gen) throw new Error('GEN_MISMATCH: Progres sudah direset di perangkat lain.');
+            const cs = await tx.get(D('saves/' + uid())), cur = cs.exists ? cs.data() : null, rev = (cur && cur.rev) || 0;
+            if (cur && cur.data && Number(baseRev || 0) !== rev && !force) return { ok: false, conflict: true, rev: rev, savedAt: cur.savedAt || 0 };
+            tx.set(D('saves/' + uid()), { gen: gen, savedAt: savedAt, v: 1, data: data, device: String(A.deviceLabel()).slice(0, 40), rev: rev + 1, tok: A.sess.token, sver: ss.data().ver });
+            return { ok: true, rev: rev + 1 };
+          }));
+        } catch (e) {
+          if (e && e.code === 'permission-denied') { try { const ss = await D('sessionInfo/' + uid()).get(); if (!mine(ss.exists ? ss.data() : null)) throw SE('SESSION_REPLACED'); } catch (x) { if (/SESSION_/.test(x.message)) throw x; } }
+          throw e;
+        }
+      };
+      B.resetProgress = async function () {
+        return T(fs.runTransaction(async function (tx) {
+          const ss = await tx.get(D('sessionInfo/' + uid())); if (!mine(ss.exists ? ss.data() : null)) throw SE('SESSION_REPLACED');
+          const ur = D('users/' + uid()), sr = D('saves/' + uid()), us = await tx.get(ur), sv = await tx.get(sr); if (!us.exists) throw new Error('Akun belum diinisialisasi.');
+          const u = us.data(), gen = (u.gen || 1) + 1, rev = sv.exists ? (sv.data().rev || 0) : 0;
+          if (sv.exists && sv.data().data) tx.set(D('saveBackups/' + uid() + '/items/g' + (u.gen || 1)), { gen: u.gen || 1, savedAt: sv.data().savedAt || 0, data: sv.data().data, backedUpAt: Date.now() });
+          tx.update(ur, { gen: gen, resetAt: Date.now() });
+          tx.set(sr, { gen: gen, savedAt: 0, v: 1, data: '', device: String(A.deviceLabel()).slice(0, 40), rev: rev + 1, tok: A.sess.token, sver: ss.data().ver });
+          return { gen: gen };
+        }));
+      };
+    }
     return B;
   }
   const ERR = { 'auth/email-already-in-use': 'Email ini sudah terdaftar. Silakan masuk atau pulihkan password.', 'auth/invalid-email': 'Format email tidak valid.', 'auth/weak-password': 'Password minimal 8 karakter.', 'auth/wrong-password': 'Email atau password salah.', 'auth/user-not-found': 'Email atau password salah.', 'auth/invalid-credential': 'Email atau password salah.', 'auth/too-many-requests': 'Terlalu banyak percobaan. Tunggu beberapa menit.', 'auth/network-request-failed': 'Tidak ada koneksi internet.', 'auth/popup-closed-by-user': 'Masuk dengan Google dibatalkan.', 'auth/requires-recent-login': 'Masuk ulang dulu untuk tindakan ini.' };
@@ -67,7 +154,7 @@
   function startWatch() {
     stopWatch(); if (!B || !A.sess) return;
     try { unwatch = B.watchSession(function (d) { if (d && A.sess && d.ver > A.sess.ver) onReplaced('Akunmu baru saja masuk di perangkat lain (' + (d.label || 'perangkat lain') + ').'); }); } catch (e) { note('watch gagal ' + e.message); }
-    beatT = setInterval(function () { A.beat(); }, 90000);
+    beatT = setInterval(function () { A.beat(); }, B && B.name === 'firebase-free' ? 240000 : 90000);
   }
   A.beat = async function () {   // heartbeat: memperpanjang sesi & mendeteksi sesi yang sudah digantikan
     if (!B || !A.sess || A.state === 'replaced' || !A.online) return false;
@@ -119,7 +206,7 @@
     if (ch === 'cloud') { s('jkm_backup_local_' + Date.now(), g(LS.profile) || ''); applyPayload(JSON.parse(cloud.data)); A.rev = cloud.rev || 0; setMeta({ uid: A.user.uid, gen: A.gen, syncedAt: Date.now(), savedAt: cloud.savedAt, rev: A.rev, dirty: false }); reloadSoon('Progres cloud dimuat'); return false; }
     A.rev = cloud.rev || 0; return A.push('force');
   }
-  const schedulePush = function () { if (A.state !== 'ready') return; clearTimeout(pushT); pushT = setTimeout(function () { A.push(); }, 15000); };
+  const schedulePush = function () { if (A.state !== 'ready') return; clearTimeout(pushT); pushT = setTimeout(function () { A.push(); }, B && B.name === 'firebase-free' ? 45000 : 15000); };
   async function afterVerified(u) {
     A.state = 'syncing'; A.status = 'Menyiapkan akun…'; render(); if (J.rpg && J.rpg.Stats && !A.hooked) hook();
     try {
@@ -190,7 +277,7 @@
     if (false) h += '';
     else if (st === 'init') h += '<h2>AKUN JKM</h2><div class="acc-sub">Menghubungkan…</div>';
     else if (!u) {
-      h += (NC ? '<div style="background:#3a2a0a;border:1px solid #c9a24a;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px;line-height:1.45"><b>⚠ Backend belum terhubung</b><br>' + (A.status ? esc(A.status) + ' · ' : '') + 'Login, daftar, dan Cloud Save belum tersedia sampai Owner mengisi <b>firebase-config.js</b> (lihat <b>backend_SETUP.md</b>). Game tetap bisa dimainkan; progres disimpan di perangkat ini.</div>' : '') + (A.notice ? '<div style="background:#4a1a1a;border:1px solid #ff8a8a;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px;line-height:1.45"><b>⚠ Sesi dihentikan</b><br>' + esc(A.notice) + '</div>' : '') + '<h2>AKUN JKM</h2><div class="acc-sub">Simpan progres di cloud & mainkan di perangkat mana pun</div><div class="acc-tabs"><button data-a="tab" data-t="in" class="' + (tab === 'in' ? 'on' : '') + '">Masuk</button><button data-a="tab" data-t="up" class="' + (tab === 'up' ? 'on' : '') + '">Daftar</button></div>' +
+      h += (NC ? '<div style="background:#3a2a0a;border:1px solid #c9a24a;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px;line-height:1.45"><b>⚠ Backend belum terhubung</b><br>' + (A.status ? esc(A.status) + ' · ' : '') + 'Login, daftar, dan Cloud Save belum tersedia sampai Owner mengisi <b>firebase-config.js</b> (lihat <b>GRATIS_SETUP.md</b>). Game tetap bisa dimainkan; progres disimpan di perangkat ini.</div>' : '') + (A.notice ? '<div style="background:#4a1a1a;border:1px solid #ff8a8a;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px;line-height:1.45"><b>⚠ Sesi dihentikan</b><br>' + esc(A.notice) + '</div>' : '') + '<h2>AKUN JKM</h2><div class="acc-sub">Simpan progres di cloud & mainkan di perangkat mana pun</div><div class="acc-tabs"><button data-a="tab" data-t="in" class="' + (tab === 'in' ? 'on' : '') + '">Masuk</button><button data-a="tab" data-t="up" class="' + (tab === 'up' ? 'on' : '') + '">Daftar</button></div>' +
         '<div class="acc-sub">Status backend: ' + (NC ? '<span class="acc-pill wa">Belum terhubung</span>' : '<span class="acc-pill ok">Terhubung</span>') + '</div><label>Email</label><input id="accE" type="email" autocomplete="email" placeholder="nama@email.com"><label>Password JKM' + (tab === 'up' ? ' (buat sendiri, min. 8 karakter)' : '') + '</label><input id="accP" type="password" autocomplete="' + (tab === 'up' ? 'new-password' : 'current-password') + '">' + (tab === 'up' ? '<label>Ulangi password</label><input id="accP2" type="password" autocomplete="new-password"><div class="acc-sub" style="margin-top:6px">Jangan pakai password Gmail aslimu. Ini password khusus akun JKM.</div>' : '') +
         '<button class="acc-b" data-a="' + (tab === 'in' ? 'login' : 'signup') + '"' + (busy || NC ? ' disabled' : '') + '>' + (tab === 'in' ? 'MASUK' : 'DAFTAR & KIRIM VERIFIKASI') + '</button>' + (tab === 'in' ? '<button class="acc-b alt" data-a="forgot"' + (NC ? ' disabled' : '') + '>Lupa password</button>' : '') + '<button class="acc-b acc-g" data-a="google"' + (NC ? ' disabled' : '') + '>G&nbsp; Lanjut dengan Google</button>';
     } else if (st === 'needsession') h += '<h2>AKUN SEDANG AKTIF</h2><div class="acc-sub">' + esc(u.email) + '</div><p style="font-size:14px;line-height:1.5">Akun ini sedang dimainkan di <b>' + esc(A.takeLabel) + '</b>. Satu akun hanya boleh aktif di satu perangkat. Jika kamu lanjut di sini, perangkat itu akan keluar otomatis.</p><button class="acc-b" data-a="takeover">Mainkan di perangkat ini</button><button class="acc-b alt" data-a="logout">Keluar</button>';
