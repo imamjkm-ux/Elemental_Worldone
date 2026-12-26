@@ -335,3 +335,11 @@ Perangkat Android asli, audio (didengar), keseimbangan jangka panjang, dan perma
 - Bar Elemen/Fusion tidak lagi terpotong (akar: `max-height:48px` + aturan left/transform bentrok); posisi diturunkan, semua tombol bisa ditekan di portrait & landscape.
 - **Tombol Fusion hanya muncul setelah fusion berhasil digabung**; tab FUSION disembunyikan jika belum ada.
 - Chip "ULT" dipindah agar tidak menutupi panel quest; tombol Fusion terpilih terbaca jelas.
+
+## V2.9.0 (parsial)
+- lock29.js: analog + ultimate dinonaktifkan saat cutscene/aksi; dipulihkan setelah selesai.
+- golem29.js: 6 model Golem baru + animasi jalan nyata (kaki bergantian, bob, hentakan).
+- quest23.js: serangan per kelas (Tempur/Bara/Es), ultimate Raja, animasi kekalahan Raja.
+- cam29.js: kamera sinematik tembus-pandang untuk penghalang.
+- Zeus: marmer digelapkan (tidak silau), awan diturunkan/transparan.
+- BELUM: Colosseum diperbesar, penjara baru, sinematik pemberian Blizzard, rework Napas Golem Es & FX Blizzard, Tainted Guardian, Golem Batu.
