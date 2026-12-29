@@ -200,7 +200,7 @@
     if (W2.craterLight) W2.craterLight.intensity = 1.5 + 0.5 * Math.sin(flick * 3.1) + 0.25 * Math.sin(flick * 7.3);
     if (W2.volCore) { const k = 1 + 0.12 * Math.sin(flick * 2.4) + 0.06 * Math.sin(flick * 6.1); W2.volCore.scale.setScalar(5.5 * k); W2.volCore.rotation.y += dt * 0.4; W2.volCore.material.opacity = 0.6 + 0.2 * Math.sin(flick * 3.3); }
     if (W2.volPillar) W2.volPillar.material.opacity = 0.06 + 0.025 * Math.sin(flick * 1.7);
-    { const S0 = J.rpg && J.rpg.Stats, dc = hyp(P.x - V.x, P.z - V.z); /* inti panas: hawa panas melukai non-api di dalam kawah */ if (S0 && !S0.dead && dc < 30 && P.y < H(V.x, V.z) + 14 && !(J.Immune && J.Immune.fire())) { W2._heat = (W2._heat || 0) + dt * (1 - dc / 32); if (W2._heat > 0.5) { W2._heat = 0; S0.hurt(Math.max(1, Math.round(S0.maxHp * 0.03))); } } }
+    /* V2.12.0: damage panas kawah lama dihapus (keputusan Owner); lava kini memberi Burn lewat progress31.js */
     const dP = hyp(P.x - V.x, P.z - V.z), v = VF(); if (!v) return;
     const lowQ = J.Quality && J.Quality.settings.quality === 'low';
     smokeT -= dt; if (smokeT <= 0 && dP < 260) {

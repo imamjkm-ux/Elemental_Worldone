@@ -54,7 +54,7 @@ function makeHandlers(deps) {
         try { const p = JSON.parse(ss.data().data), d = ach.derive(p); d.ach.forEach(function (a) { if (perm.indexOf(a) < 0) perm.push(a); }); maxLevel = Math.max(maxLevel, d.level); } catch (e) { }
         tx.set(db.doc('saveBackups/' + ctx.uid + '/items/g' + (u.gen || 1)), { gen: u.gen || 1, savedAt: ss.data().savedAt || 0, data: ss.data().data, backedUpAt: now() });
       }
-      tx.update(uref, { gen: gen, resetAt: now(), permAch: perm, maxLevel: maxLevel, pub: { level: 1, element: 'fire', title: '', ach: [] } });
+      tx.update(uref, { gen: gen, resetAt: now(), permAch: perm, maxLevel: maxLevel, pub: { level: 1, element: 'none', title: '', ach: [] } });
       tx.set(sref, { gen: gen, savedAt: 0, v: 1, data: '' });
       return { gen: gen };
     });
@@ -138,7 +138,7 @@ function makeHandlers(deps) {
     setGold: function (a) { return { gold: Math.round(rng(a.gold, 0, 1e9, 0)) }; }, giveItem: function (a) { if (!ID.test(a.id || '')) throw new HttpErr('invalid-argument', 'id item'); return { id: a.id, n: Math.round(rng(a.n, 1, 9999, 1)) }; },
     grantElement: function (a) { if (!ID.test(a.id || '')) throw new HttpErr('invalid-argument', 'id elemen'); return { id: a.id, on: a.on !== false }; }, fillMana: function () { return {}; }, resetCooldowns: function () { return {}; },
     spawnMonster: function (a) { if (!ID.test(a.id || '')) throw new HttpErr('invalid-argument', 'id monster'); return { id: a.id, n: Math.round(rng(a.n, 1, 10, 1)) }; }, spawnBoss: function (a) { if (!ID.test(a.id || '')) throw new HttpErr('invalid-argument', 'id boss'); return { id: a.id }; },
-    despawn: function () { return {}; }, setTime: function (a) { return { hour: rng(a.hour, 0, 24, 8) }; }, storyChapter: function (a) { return { ch: Math.round(rng(a.ch, 0, 8, 0)) }; }, iceQuestPhase: function (a) { return { ph: Math.round(rng(a.ph, 0, 9, 0)) }; }
+    despawn: function () { return {}; }, setTime: function (a) { return { hour: rng(a.hour, 0, 24, 8) }; }, storyChapter: function (a) { return { ch: Math.round(rng(a.ch, 0, 8, 0)) }; }, progBypass: function (a) { return { on: !!a.on }; }, iceQuestPhase: function (a) { return { ph: Math.round(rng(a.ph, 0, 9, 0)) }; }
   };
   /* Perintah admin: sesi valid + owner valid => dicatat + argumen dinormalkan. (Efeknya dijalankan klien: lihat batasan di SETUP.md) */
   async function adminCommand(ctx, args) {

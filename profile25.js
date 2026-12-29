@@ -4,7 +4,7 @@
   'use strict';
   const J = window.JKM = window.JKM || {}, A = J.Account; if (!A) return; const P = J.Profile = {};
   const AV = { flame: '🔥', wave: '🌊', stone: '🪨', gale: '🌪', bolt: '⚡', frost: '❄', light: '✨', shadow: '🌑', dragon: '🐉', wolf: '🐺', owl: '🦉', knight: '🛡' };
-  const EL = { fire: 'Api', water: 'Air', earth: 'Tanah', wind: 'Angin', lightning: 'Petir', ice: 'Es', blizzard: 'Blizzard' };
+  const EL = { fire: 'Api', water: 'Air', earth: 'Tanah', wind: 'Angin', lightning: 'Petir', ice: 'Es', blizzard: 'Blizzard', none: 'Belum Awakening' };
   const esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   const CSS = '.pf-ov{position:fixed;inset:0;z-index:9550;background:radial-gradient(ellipse at 50% 15%,rgba(60,50,120,.6),rgba(4,6,18,.95));display:flex;align-items:flex-start;justify-content:center;padding:12px;overflow:auto;font-family:system-ui,sans-serif;color:#e8f0ff}' +
     '.pf-card{width:min(480px,100%);background:linear-gradient(170deg,#16254d,#090f22);border:1.5px solid #c9a24a;border-radius:18px;box-shadow:0 0 0 3px #090f22,0 0 0 4px #5a4a22,0 18px 50px #000b;position:relative;overflow:hidden;margin:auto}' +

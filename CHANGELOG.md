@@ -1,3 +1,52 @@
+# V2.14.0 - Fire Awakening disempurnakan: Ignar 3D, 8 serangan, Fase 3 "Api Pengendalian", Arsip Memori, kembali ke pintu Aula
+- **File baru**: `ignar33.js`. **Diubah**: `fire32.js`, `index.html` (tag script + footer), `CHANGELOG.md`. Tidak ada file lain berubah. `firebase-config.js`, `firestore-free.rules`, login, JKM ID, Cloud Save, role Owner, progression 6 elemen, gerbang Bab 7 TIDAK berubah. **Firebase Rules tidak perlu Publish ulang.**
+- **Model Ignar** (prosedural dari primitif Three.js; tidak ada aset glTF di proyek): ~125 mesh (obsidian hitam berlapis, retakan magma emissive beranimasi, inti magma di dada, 2 tanduk obsidian, mata oranye, helm batu vulkanik, duri bahu/punggung, cakar, aksen emas), tinggi ~4 m. Partikel ember+asap dibatasi. Animasi prosedural: Idle, Walk, Attack(Slam/Sweep/Roar/Mark/Meteor/Charge/Core/Pillars), Stagger, Phase Change, Calm, Defeat. Memakai kerangka `S.BOSSES` dan `S.ATT` yang ada (boss lama tidak diganti).
+- **Fase 1 Burning Wrath**: Magma Slam, Infernal Sweep, Flame Roar, Eruption Mark. **Fase 2 Unstable Flame**: Molten Meteor (3 bongkah), Inferno Charge (lalu Ignar terhuyung), Core Explosion, Flame Pillars. Semua: persiapan + indikator bahaya (telegraph) + serangan + pemulihan; dapat dihindari.
+- **Fase 3 Flame of Restraint**: serangan tidak melukai Ignar; setiap pukulan menaikkan AMARAH. Nyalakan 4 Perapian Ketenangan (-30 amarah tiap perapian); amarah penuh memicu ledakan, gelombang "restraint" menuntut lompat/jarak. Semua menyala -> Ignar tenang (FIRE-06 selesai) -> FIRE-07.
+- **Keseimbangan**: HP dasar Ignar tetap 1700. Saat masuk Fase 2 HP pemain pulih 40%, masuk Fase 3 pulih penuh (tanpa ini bot Lv10 yang menghindar pun mati).
+- **Sinematik** pertemuan dan awakening menampilkan model Ignar 3D. **Arsip Memori** (tombol 📜 setelah fragmen/jurnal pertama): data dari flag `fs_furnace/fs_mf1..3`, tidak ada state baru. **Kalah dari Ignar**: respawn di pintu Aula (bukan (0,0)), HP penuh, `fs_r1..3` dan FIRE-06 tidak disentuh, bisa mencoba lagi.
+- **Tidak ada properti save baru.**
+- **Belum/tidak diuji**: Android nyata, Firebase nyata, performa FPS di perangkat sebenarnya, rasa main oleh pemain manusia.
+
+# V2.13.0 - Six Awakenings Bab 1: FIRE (Ignar, The Fallen Flame)
+- **File baru**: `fire32.js`. **Diubah**: `index.html` (tag script + footer), `CHANGELOG.md`. Tidak ada file lain berubah.
+- **Quest** (hanya pemain BARU: `Stats.pre` ada dan belum punya Fire): `fire_pro2` (PRO-02 bisikan), `fire_00`..`fire_07` (FIRE-00..07), `fire_s01` (opsional, 3 catatan). FIRE-00 mulai di Lv 10 atau bila akses pulau Vulkanik sudah dimiliki.
+- **Sanctuary** di Pulau Vulkanik (area datar bebas lava, diukur): Beranda (gerbang, tungku, altar F-MF1), Koridor Retakan (3 aliran magma berwaktu 8 dtk, melukai ringan, checkpoint saat HP <30%, tidak membunuh; mural F-MF2 mendinginkan magma permanen), altar F-MF3 + pintu Chamber, Chamber of Restraint (3 ruang dengan Ember Vessel: Tungku Kecil, Mural Hidup, Nyala Terakhir; Ketidakstabilan 100 mengulang ruang, progres ruang lain tersimpan), Aula Perapian Utama (boss Ignar 3 fase, memakai kerangka boss yang ada).
+- **Awakening**: sinematik lalu `J.Pre.grant('fire')`; gelar "Penjaga Bara"; EXP/Gold sesuai dokumen. Fire = 1 dari 6 (Bab 7 tetap terkunci sampai keenamnya).
+- **Tidak ada properti save baru**: quest di `S.st.q`, progres di `S.st.flags` (`fs_*`), elemen di `Stats.pre.own`. `firebase-config.js`, `firestore-free.rules`, login, JKM ID, Cloud Save, role Owner TIDAK berubah. **Firebase Rules tidak perlu Publish ulang.**
+- **Usulan yang menunggu keputusan Owner**: penempatan Sanctuary (K-13), nilai reward (K-14), alat Ember Vessel (K-16).
+- **Belum ada**: Arsip Memori (UI), model/pose Ignar di sinematik, bisikan sebagai sistem UI penuh, rute kembali ke pintu Aula saat kalah, mekanik "menenangkan Ignar" di fase 3, Water/Earth/Wind/Lightning/Ice.
+
+# V2.12.0 - Final Progression + Lava Burn
+- **File baru**: `progress31.js`. **Diubah**: `index.html` (tag script + footer), `world2.js` (hapus damage panas kawah lama), `quest23.js` (1 kondisi guard pemicu Ice Kingdom), `admin25.js` (tombol Bypass Uji Owner), `server-handlers.js` (allowlist `progBypass`, hanya relevan bila mode Functions dipakai), `CHANGELOG.md`.
+- **Gerbang progression (hanya pemain BARU, `Stats.pre != null`)**: Bab 7 (`c7_*`) butuh 6 elemen dasar; Shadow (`c6_*`), Duality (`c8_*`), Avoltra (Zeus), Blizzard (Ice) butuh Bab 7 selesai (`c7_light`) + 6 elemen. Dijaga di `S.avail`, `S.start`, `S.enterRealm`, `S.openPortal`, `S.teleport` (tujuan realm), `S.grantElement` (grant ditunda lewat flag `pend_<id>` lalu dilepas otomatis), kunci/gerbang/`Zeus.start`, dan pemicu Ice. Quest yang sudah berjalan tidak dibatalkan. `c7_way` untuk pemain baru tidak lagi menunggu Shadow; `S.st.ch` dinaikkan ke 6 saat 6 elemen lengkap.
+- **Pemain LAMA (`pre == null`) tidak terkena gerbang apa pun. Save tidak di-reset. Tidak ada properti save baru (hanya `flags.pend_*`).**
+- **Lava**: tidak lagi mati instan. Burn 30 damage x 5 tick (true damage, tembus defense, dapat mematikan lewat `Stats.die`), kontak berulang mereset durasi tanpa menumpuk, Burn menunggu saat cutscene, padam saat respawn/teleport/berganti ke Fire. Pemain Fire tetap kebal. Damage panas kawah lama dihapus.
+- **Admin**: grant/bab/fase Ice tunduk gerbang; grant elemen dasar pada pemain baru lewat `J.Pre.grant`. Bypass hanya lewat perintah uji Owner `progBypass` (tidak disimpan).
+- `firebase-config.js` dan `firestore-free.rules` TIDAK berubah. Login, JKM ID, Cloud Save, Owner role tidak disentuh. **Firebase Rules tidak perlu Publish ulang.**
+- **Catatan**: Six Awakenings (Fase 1) belum diimplementasikan, jadi pemain baru belum punya sumber 6 elemen; Bab 7 untuk pemain baru baru dapat dimainkan setelah Fase 1 dibuat atau lewat Bypass Uji.
+
+# V2.11.0 - Sistem Pedestal & Kuil (setiap kuil punya pengalaman sendiri, tanpa syarat elemen)
+- **File baru**: `temples30.js` (+ `JKM_TEMPLE_AUDIT_AND_DESIGN.md`). **Diubah**: `index.html` (tag script + footer), `CHANGELOG.md`. `story.js`, `story_data.js`, `story_world.js`, akun, `firebase-config.js`, `firestore-free.rules` TIDAK diubah -> **aturan Firebase TIDAK perlu Publish ulang**.
+- **Kuil pertama (Kuil Elemental Kuno)** = **Pengakuan Guardian**: gerbang kuno baru berlambang Guardian. Mendekat (<9,5 m) saat objektif "aktifkan kuil" aktif -> lambang bereaksi, energi Nexus di tubuh pemain terdeteksi, sinematik singkat (bisa dilewati) lalu mekanisme gerbang terbuka. Tanpa teka-teki, tanpa elemen. Tombol cadangan "PERLIHATKAN LAMBANG" tersedia.
+- **Kuil Hutan** = Roda Batu Berantai. **Kuil Salju** = Cermin Cahaya. **Kuil Vulkanik** = Katup Tekanan. **Pedestal 1-4** = Pencocokan Lambang. **Kuil Karang** (tidak terikat quest apa pun) = Gema Resonansi, opsional.
+- Syarat elemen (`needEl`) pada quest `c4_puzzle` dan `c4_shrines` dibuang di memori saat runtime (berkas data tidak diubah); teks quest/ukiran disesuaikan. Hasil akhir tiap objektif sama seperti dulu (flag `sh_*`, `S.addProg`), sehingga save lama aman.
+- Semua teka-teki bisa diulang, selalu solvable, tanpa hukuman/kematian; tombol PETUNJUK, ULANGI, TUTUP; progres tengah-teka-teki tidak disimpan (tutup/muat ulang = mulai ulang).
+
+# V2.10.1 - Kompatibilitas pemain baru (c1_elem + profil publik)
+- **Quest lama `c1_elem`** ("Mengenal Elemen") tidak diubah/dihapus. Untuk pemain TANPA elemen, objektif "Ganti elemen" dan "Gunakan Skill 1" berstatus NOT APPLICABLE: dilewati otomatis (toast + flag `pre_na_c1_elem`), objektif "Serang dengan ATK" tetap harus dilakukan (pukulan fisik dihitung). Pemain lama: perilaku asli.
+- **Profil publik**: save pemain baru membawa `element:'none'` (bukan 'fire'); profil menampilkan **Belum Awakening** (`profile25.js`). Default `server-handlers.js` setelah reset progres juga `'none'` (hanya berlaku di mode Cloud Functions; perlu deploy ulang Functions bila dipakai).
+- File berubah: `preawake.js`, `profile25.js`, `server-handlers.js`, `index.html`, `CHANGELOG.md`. `firebase-config.js` dan `firestore-free.rules` TIDAK berubah -> tidak perlu Publish ulang.
+
+# V2.10.0 - Pre-Awakening Combat (tahap 1: Pukulan Fisik + Dodge)
+- **File baru**: `preawake.js`. **Diubah**: `index.html` (tag script + footer). Tidak ada perubahan pada rpg.js, game.js, akun, `firebase-config.js`, atau `firestore-free.rules` -> **aturan Firebase TIDAK perlu di-Publish ulang**.
+- Pemain **baru** (tidak ada save) mulai **tanpa elemen**: tanpa armor/aura, orb tangan disembunyikan, elemen tidak diberikan otomatis, tombol Skill 1/2/Ult dan bar elemen disembunyikan, HUD menampilkan "Tanpa Elemen".
+- Pemain **lama** (save tanpa penanda) tidak berubah sama sekali. Penanda `pre` ikut JSON save yang sama (Cloud Save membawanya apa adanya).
+- **Basic Physical Attack**: combo 3 pukulan (jab kanan, jab kiri, cross penutup + knockback ringan; boss tidak terkena knockback), hit detection kerucut, maksimal 3 target, tanpa mana.
+- **Dodge**: guling pendek 3,4 m, kebal ±0,26 dtk, cooldown 1,1 dtk, berhenti di tembok, tepi pulau, dan tebing (tidak menembus). Tombol DG di kluster kanan (menggantikan tempat Skill 1/2/Ult yang disembunyikan). Keyboard: K atau Shift kiri.
+- Satu-satunya pintu pemberian elemen: `JKM.Pre.grant(id)` (belum dipanggil cerita; dipakai Six Awakenings tahap berikut).
+- Belum dibuat: Heavy Strike, Defensive Stance, Six Awakenings. Android belum diuji.
+
 # V2.8.0 - Akun online: sesi aktif tunggal + Cloud Save server-side + struktur FLAT
 - **Single Active Session (server)**: login baru mengambil alih sesi lewat transaksi atomik (`startSession`); token acak 32 byte, hanya hash disimpan; perangkat lama langsung ditolak (`SESSION_REPLACED`) di semua operasi akun, otomatis keluar ke layar login dengan notifikasi (realtime `publicSession` + heartbeat 90 dtk).
 - **Cloud Save hanya lewat `saveCloud`** (Rules: klien tidak bisa menulis `saves/*`). Server memeriksa sesi, gen, revisi (anti timpa diam-diam), ukuran, JSON berisi level (data kosong ditolak), jeda minimal 2 dtk.
