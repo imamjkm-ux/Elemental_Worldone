@@ -1,3 +1,29 @@
+# V2.15.0 - Bab 2: Water Awakening terintegrasi
+**File baru**: `water_awakening.js`, `water_fx.js`, `water_visual.js`. **Diubah**: `fire32.js` (Arsip bisa memuat entri Water, judul tanpa "Api"), `index.html` (tag script + footer), `CHANGELOG.md`. **Dihapus**: tidak ada. Login, akun, JKM ID, Cloud Save, role Owner, Firebase tidak diubah; **rules tidak perlu Publish ulang**.
+
+## Audit quest Water (basis kiriman Claude 2) dan perbaikan
+| Temuan | Perbaikan |
+|---|---|
+| Alur 7 quest, tidak sama dengan dokumen Bab 2 resmi | 9 quest WATER-00..08 + sampingan WATER-S01 "Gema Pantai" |
+| Boss 2 fase | 3 fase: gelombang/pusaran, ilusi (hanya satu asli), gema waktu (harus MAJU) |
+| Level 14 | Level 12 (dokumen: 12-14, usulan) |
+| Petunjuk tujuan kurang jelas | Objektif di HUD Bab 1, pesan petunjuk, petunjuk puzzle setelah 3 kesalahan |
+| Kuil kurang interaksi | Pintu Tenggelam, lantai retak, lingkaran gema, batu saluran + 6 katup, adegan penerimaan |
+| UI terpisah (`water_ui.js`) menduplikasi HUD | Tidak dipakai; panel/objektif/notifikasi bergaya Bab 1, warna air |
+
+- Transisi: setelah FIRE-07 muncul bisikan laut, lalu WATER-00 (butuh Lv 12) membuka akses Pulau Karang.
+- Hadiah: elemen Water lewat `J.Pre.grant('water')`, gelar, EXP/Gold (angka usulan dokumen). Gelar "Penjaga Kenangan yang Mengalir" (buatan Claude 2; dokumen mengusulkan "Pendengar Gema").
+- Kalah: kembali di depan aula, progres aman. Pemain lama (save tanpa Pre-Awakening) tidak diubah dan tidak mendapat quest ini.
+- Tidak diintegrasikan: `water_ui.js`, `test_water.js` (uji tiruan), gambar banding.
+
+# V2.14.1 - Kejelasan Fase 3 Boss Ignar
+- **Diubah**: `ignar33.js`, `index.html` (versi script + footer), `CHANGELOG.md`. Firebase, akun, login, JKM ID, Cloud Save tidak diubah; **rules tidak perlu Publish ulang**.
+- Pesan petunjuk saat Fase 3 dimulai (±9 detik, tidak menghalangi sentuhan).
+- Objektif permanen "Nyalakan Obor (n/4)" di atas bar Amarah, diperbarui 0/4 sampai 4/4.
+- Tiap obor aktif: percikan, gelombang cahaya, suara, notifikasi singkat. Obor yang belum menyala diberi pilar cahaya agar mudah dicari.
+- Tombol interaksi: "NYALAKAN OBOR" (sebelumnya "REDAKAN AMARAH").
+- Mekanik pertarungan (amarah, -30 per obor, ledakan, gelombang, penyelesaian), Fase 1-2, dan Fire Awakening tidak diubah.
+
 # V2.14.0 - Fire Awakening disempurnakan: Ignar 3D, 8 serangan, Fase 3 "Api Pengendalian", Arsip Memori, kembali ke pintu Aula
 - **File baru**: `ignar33.js`. **Diubah**: `fire32.js`, `index.html` (tag script + footer), `CHANGELOG.md`. Tidak ada file lain berubah. `firebase-config.js`, `firestore-free.rules`, login, JKM ID, Cloud Save, role Owner, progression 6 elemen, gerbang Bab 7 TIDAK berubah. **Firebase Rules tidak perlu Publish ulang.**
 - **Model Ignar** (prosedural dari primitif Three.js; tidak ada aset glTF di proyek): ~125 mesh (obsidian hitam berlapis, retakan magma emissive beranimasi, inti magma di dada, 2 tanduk obsidian, mata oranye, helm batu vulkanik, duri bahu/punggung, cakar, aksen emas), tinggi ~4 m. Partikel ember+asap dibatasi. Animasi prosedural: Idle, Walk, Attack(Slam/Sweep/Roar/Mark/Meteor/Charge/Core/Pillars), Stagger, Phase Change, Calm, Defeat. Memakai kerangka `S.BOSSES` dan `S.ATT` yang ada (boss lama tidak diganti).

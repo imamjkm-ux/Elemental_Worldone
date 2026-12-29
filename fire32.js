@@ -251,20 +251,22 @@
     ['fs_mf2', 'F-MF2 · Kehancuran dan Penderitaan', 'Langit retak, tanah terbelah. Penjaga itu berlutut di tengah api yang tak lagi menurut.\n"Aku sudah menahan semuanya. Tapi yang kupegang justru yang menghancurkanku."'],
     ['fs_mf3', 'F-MF3 · Api Terakhir', 'Sang penjaga mempertahankan satu nyala kecil di telapak tangannya, sendirian di ruang kosong.\n"Kalau semuanya padam, setidaknya satu ini akan tetap kujaga."']
   ];
-  F.archive = { count: function () { return ARC.filter(function (a) { return fl(a[0]); }).length; }, open: openArchive, close: closeArchive };
+  /* Bab 2+: elemen lain menambah entri lewat F.archive.extra; yang belum dimulai tidak ditampilkan */
+  const arcAll = function () { const x = F.archive.extra; return x.some(function (a) { return fl(a[0]); }) ? ARC.concat(x) : ARC; };
+  F.archive = { extra: [], count: function () { return ARC.concat(F.archive.extra).filter(function (a) { return fl(a[0]); }).length; }, open: openArchive, close: closeArchive };
   function closeArchive() { const e = document.getElementById('ar32'); if (e) e.parentNode.removeChild(e); if (C.UI.modal === 'arsip32') C.UI.setModal(null); }
   function openArchive() {
     closeArchive();
     if (!document.getElementById('ar32css')) { const s = document.createElement('style'); s.id = 'ar32css'; s.textContent = '#ar32{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,420px);max-height:78vh;overflow:auto;z-index:60;background:linear-gradient(160deg,#2a1208f2,#120805f7);border:1px solid #e0a05a;border-radius:14px;padding:14px;color:#ffe9cf;font:13px/1.45 system-ui;box-shadow:0 0 30px #ff7a1a55}#ar32 h3{margin:0 0 2px;color:#ffd27a;font-size:16px}#ar32 .c{opacity:.7;font-size:11px;margin-bottom:8px}#ar32 .it{border:1px solid #ffffff22;border-radius:10px;padding:8px 10px;margin:6px 0;background:#ffffff0a;white-space:pre-line}#ar32 .it b{display:block;color:#ffb347;font-size:12px;margin-bottom:3px}#ar32 .it.no{opacity:.45}#ar32 button{width:100%;margin-top:8px;font:800 12px system-ui;color:#fff;background:#5a2a18;border:1px solid #e0a05a;border-radius:9px;padding:10px}'; document.head.appendChild(s); }
     const el = document.createElement('div'); el.id = 'ar32';
-    el.innerHTML = '<h3>📜 Arsip Memori · Api</h3><div class="c">Fragmen yang kau temukan: ' + F.archive.count() + ' / ' + ARC.length + '</div>' + ARC.map(function (a) { return fl(a[0]) ? '<div class="it"><b></b></div>' : '<div class="it no"><b>???</b>Belum ditemukan.</div>'; }).join('') + '<button>TUTUP</button>';
-    const its = el.querySelectorAll('.it:not(.no)'); let n = 0; ARC.forEach(function (a) { if (!fl(a[0])) return; const it = its[n++]; it.querySelector('b').textContent = a[1]; it.appendChild(document.createTextNode(a[2])); });
+    el.innerHTML = '<h3>📜 Arsip Memori</h3><div class="c">Fragmen yang kau temukan: ' + F.archive.count() + ' / ' + arcAll().length + '</div>' + arcAll().map(function (a) { return fl(a[0]) ? '<div class="it"><b></b></div>' : '<div class="it no"><b>???</b>Belum ditemukan.</div>'; }).join('') + '<button>TUTUP</button>';
+    const its = el.querySelectorAll('.it:not(.no)'); let n = 0; arcAll().forEach(function (a) { if (!fl(a[0])) return; const it = its[n++]; it.querySelector('b').textContent = a[1]; it.appendChild(document.createTextNode(a[2])); });
     el.querySelector('button').onclick = closeArchive;
     document.body.appendChild(el); C.UI.setModal('arsip32');
   }
   let arBtn = null;
   function arSync() {
-    const has = ARC.some(function (a) { return fl(a[0]); });
+    const has = arcAll().some(function (a) { return fl(a[0]); });
     if (has && !arBtn) { arBtn = document.createElement('button'); arBtn.id = 'ar32btn'; arBtn.type = 'button'; arBtn.textContent = '📜'; arBtn.setAttribute('aria-label', 'Arsip Memori'); arBtn.style.cssText = 'position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 196px);width:40px;height:40px;z-index:24;font-size:20px;border-radius:50%;border:1px solid #e0a05a;background:rgba(60,26,12,.85);color:#fff;touch-action:manipulation'; arBtn.onclick = function () { if (document.getElementById('ar32')) closeArchive(); else openArchive(); }; document.body.appendChild(arBtn); }
     if (arBtn) arBtn.style.display = has && !(S.busy && S.busy()) ? '' : 'none';
   }

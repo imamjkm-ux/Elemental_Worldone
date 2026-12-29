@@ -11,7 +11,7 @@
   if (J.Ignar) return;
   const C = S.C, G = J.Game, M = C.Monsters, St = C.Stats, ATT = S.ATT, hyp = Math.hypot, TAU = Math.PI * 2, scene = G.scene;
   const VF = function () { return J.VFX; };
-  const Ig = J.Ignar = { v: '2.14.0', fx: [], log: [], stats: { casts: {}, hits: 0, rageHits: 0 }, p3: null };
+  const Ig = J.Ignar = { v: '2.14.1', fx: [], log: [], stats: { casts: {}, hits: 0, rageHits: 0 }, p3: null };
   const rnd = function (a, b) { return a + Math.random() * (b - a); };
   const CEN = function () { const p = S.sitePos('fs_aula'); return { x: p.x, z: p.z }; };
   const toast = function (t, k) { try { C.UI.toast(t, k || 'good'); } catch (e) { } };
@@ -241,17 +241,22 @@
       const a = Math.PI / 4 + i * Math.PI / 2, x = cen.x + Math.cos(a) * 8, z = cen.z + Math.sin(a) * 8, y = gy(x, z), g = new T.Group(); g.position.set(x, y, z);
       const stoneM = new T.MeshLambertMaterial({ color: 0x2a2018, flatShading: true }), flm = new T.MeshBasicMaterial({ color: 0x5a6a8a, transparent: true, opacity: 0.7 });
       const bowl = new T.Mesh(gg('cyl'), stoneM); bowl.scale.set(0.9, 0.9, 0.9); bowl.position.y = 0.45; g.add(bowl); const rim = new T.Mesh(gg('cyl'), stoneM); rim.scale.set(1.2, 0.18, 1.2); rim.position.y = 0.95; g.add(rim);
-      const fl = new T.Mesh(gg('cone'), flm); fl.scale.set(0.5, 1.0, 0.5); fl.position.y = 1.5; g.add(fl); scene.add(g);
-      const it = { g: g, fl: fl, flm: flm, x: x, z: z, id: 'ig32_br' + i }; p3.items.push(it);
-      S.addInter({ id: it.id, x: x, z: z, realm: null, r: 3.4, label: 'REDAKAN AMARAH', fn: function () { lightBrazier(p3, i); } });
+      const fl = new T.Mesh(gg('cone'), flm); fl.scale.set(0.5, 1.0, 0.5); fl.position.y = 1.5; g.add(fl);
+      const beamM = new T.MeshBasicMaterial({ color: 0xff8a1a, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false }), beam = new T.Mesh(gg('cyl'), beamM); beam.scale.set(0.24, 6, 0.24); beam.position.y = 4.6; beam.renderOrder = 20; g.add(beam); scene.add(g);
+      const it = { g: g, fl: fl, flm: flm, beam: beam, x: x, z: z, id: 'ig32_br' + i }; p3.items.push(it);
+      S.addInter({ id: it.id, x: x, z: z, realm: null, r: 3.4, label: 'NYALAKAN OBOR', fn: function () { lightBrazier(p3, i); } });
     }
     ui(true); whisperHint();
   }
-  function whisperHint() { try { S.bark('???', 'Jangan melawan api yang sedang menderita. Redakan, jangan padamkan.', 5); toast('FASE 3: Serangan tak lagi melukai Ignar. Nyalakan 4 Perapian Ketenangan untuk meredakan amarahnya!', 'good'); } catch (e) { } }
+  function whisperHint() { try { note(P3_MSG, 9, false); whisperAt = 9.3; } catch (e) { } }
   function lightBrazier(p3, i) {
     if (p3.lit[i] || p3.calmed) return; p3.lit[i] = true; const it = p3.items[i]; it.flm.color.setHex(0xffd27a); it.flm.opacity = 0.95; it.fl.scale.set(0.6, 1.5, 0.6); p3.rage = Math.max(0, p3.rage - 30);
     try { S.removeInter(it.id); S.activateFx({ x: it.x, z: it.z, y: gy(it.x, it.z) }, 0xffd27a); } catch (e) { }
-    const n = p3.lit.filter(Boolean).length; toast('Perapian Ketenangan menyala (' + n + '/4). Amarah Ignar mereda.', 'good');
+    const n = p3.lit.filter(Boolean).length; objective(n);
+    /* efek visual + notifikasi per obor (tanpa damage/collider) */
+    it.beam.visible = false;
+    try { const y = gy(it.x, it.z); VF().burst(it.x, y + 1.6, it.z, { n: 18, speed: 5, life: 0.9, s0: 0.8, s1: 0.05, c0: 0xffd27a, c1: 0xff5a12 }); VF().ringWave(it.x, it.z, 0.6, 4.5, 0xffd27a, 0.8); C.Audio.sfx('charge', 0.5); } catch (e) { }
+    note(n < 4 ? '🔥 Obor ' + n + '/4 menyala! Amarah Ignar mereda.' : '🔥 Semua obor menyala! Ignar mulai tenang.', 2.6, true);
     if (n >= 4) calm(p3);
   }
   function calm(p3) {
@@ -270,12 +275,29 @@
     return h0.apply(this, arguments);
   };
 
-  /* =============== UI amarah =============== */
-  let bar = null;
+  /* =============== UI Fase 3: objektif obor + amarah + petunjuk (pointer-events none) =============== */
+  const P3_MSG = 'Ignar terlalu diliputi amarah! Seranganmu tidak akan menghentikannya. Cari dan nyalakan empat obor di sekitar aula untuk menenangkan sang Guardian.';
+  let bar = null, msg = null, msgT = 0, whisperAt = 0;
+  function css() {
+    if (document.getElementById('ig33css')) return; const c = document.createElement('style'); c.id = 'ig33css';
+    c.textContent = '#ig33{position:fixed;top:calc(env(safe-area-inset-top,0px) + 92px);left:50%;transform:translateX(-50%);z-index:60;width:min(62vw,270px);pointer-events:none;font:800 11px system-ui,sans-serif;color:#ffe0b0;text-align:center;text-shadow:0 1px 3px #000}' +
+      '#ig33 .o{display:inline-block;font-size:15px;line-height:1.2;color:#fff;background:rgba(70,28,8,.88);border:2px solid #ffb347;border-radius:10px;padding:4px 12px;margin-bottom:4px}' +
+      '#ig33 .g{height:8px;background:#0009;border:1px solid #c9783a;border-radius:6px;overflow:hidden}#ig33 .g i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd27a,#ff7a1a,#ff2a0a)}' +
+      '#ig33msg{position:fixed;top:calc(env(safe-area-inset-top,0px) + 152px);left:50%;transform:translateX(-50%);z-index:61;width:max-content;max-width:min(76vw,360px);box-sizing:border-box;pointer-events:none;text-align:center;font:700 13px/1.4 system-ui,sans-serif;color:#fff;background:rgba(24,10,4,.86);border:1px solid #ffb347;border-radius:10px;padding:8px 12px;transition:opacity .5s}' +
+      '@media (orientation:portrait){#ig33{top:calc(env(safe-area-inset-top,0px) + 300px)}#ig33msg{top:calc(env(safe-area-inset-top,0px) + 362px)}}' +
+      '@media (orientation:landscape){body.ig33note #storyBark{top:240px!important;bottom:auto!important}}';
+    document.head.appendChild(c);
+  }
+  function objective(n) { if (bar) bar.querySelector('.o').textContent = 'Nyalakan Obor (' + n + '/4)'; }
+  function note(text, secs, short) {
+    try { css(); if (!msg) { msg = document.createElement('div'); msg.id = 'ig33msg'; document.body.appendChild(msg); } msg.textContent = text; document.body.classList.toggle('ig33note', !short); msg.style.opacity = '1'; msg.style.display = 'block'; msg.dataset.short = short ? '1' : ''; msgT = secs; } catch (e) { }
+  }
+  function noteTick(dt) { if (whisperAt > 0) { whisperAt -= dt; const p = Ig.p3; if (whisperAt <= 0 && p && !p.calmed && !p.lit.some(Boolean)) S.bark('???', 'Jangan melawan api yang sedang menderita. Redakan, jangan padamkan.', 5); } if (!msg || msgT <= 0) return; msgT -= dt; if (msgT <= 0) { msg.style.display = 'none'; document.body.classList.remove('ig33note'); } else if (msgT < 0.5) msg.style.opacity = '0'; }
   function ui(on) {
     try {
-      if (on && !bar) { bar = document.createElement('div'); bar.id = 'ig33'; bar.style.cssText = 'position:fixed;top:92px;left:50%;transform:translateX(-50%);z-index:60;width:min(70vw,300px);pointer-events:none;font:800 11px system-ui,sans-serif;color:#ffe0b0;text-align:center;text-shadow:0 1px 3px #000'; bar.innerHTML = '<div class="t">AMARAH IGNAR</div><div style="height:10px;background:#0009;border:1px solid #c9783a;border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd27a,#ff7a1a,#ff2a0a)"></i></div><div class="s" style="margin-top:2px;opacity:.9"></div>'; document.body.appendChild(bar); }
+      if (on && !bar) { css(); bar = document.createElement('div'); bar.id = 'ig33'; bar.innerHTML = '<div class="o"></div><div class="t">AMARAH IGNAR · jangan menyerang</div><div class="g"><i></i></div>'; document.body.appendChild(bar); }
       if (bar) bar.style.display = on ? 'block' : 'none';
+      if (on) objective(0); else if (msg && !(Ig.p3 && Ig.p3.calmed)) { msg.style.display = 'none'; msgT = 0; document.body.classList.remove('ig33note'); }
     } catch (e) { }
   }
 
@@ -305,6 +327,7 @@
   let acc = 0;
   G.register({ name: 'ignar33', update: function (dt) {
     try {
+      noteTick(dt);
       for (let i = Ig.fx.length - 1; i >= 0; i--) { const f = Ig.fx[i]; f.t += dt; const k = Math.min(1, f.t / f.dur); try { f.fn(k, dt); } catch (e) { } if (f.t >= f.dur) Ig.fx.splice(i, 1); }
       if (pup.show && pup.parts) { pup.k += dt * 0.5; Ig.animate(pup.parts, dt, { pose: pup.pose, k: pup.k, phase: 1, worldPos: pup.g.position, scale: 1.6, calmGlow: pup.pose === 'calm' || pup.pose === 'kneel' }); }
       const m = S.bossM;
@@ -314,7 +337,7 @@
         if (p3 && !p3.calmed) {
           const cen = CEN(); m.pos.x = cen.x; m.pos.z = cen.z; m.moving = false; m.hp = Math.max(m.hp, m.maxHp * 0.27);
           p3.burstCd -= dt; if (p3.rage >= 100 && !m.sb.cast && p3.burstCd <= 0) { m.sb.cast = { a: ATT.ig_burst(m, m.def.sb), t: 0 }; if (m.sb.cast.a.start) m.sb.cast.a.start(); p3.burstCd = 3; }
-          if (bar) { bar.querySelector('i').style.width = p3.rage + '%'; bar.querySelector('.s').textContent = 'Perapian Ketenangan: ' + p3.lit.filter(Boolean).length + '/4 · jangan menyerang Ignar'; }
+          if (bar) bar.querySelector('i').style.width = p3.rage + '%';
           p3.items.forEach(function (it, i) { if (!p3.lit[i]) it.fl.scale.y = 0.8 + 0.15 * Math.sin(performance.now() / 300 + i); });
         } else if (!p3) { m.hp = Math.max(m.hp, m.maxHp * 0.27); }
         Ig.stats.casts.last = m.sb.cast ? m.sb.cast.a.name : null;
