@@ -69,7 +69,7 @@ function pushProps(pos, rad) { for (const c of props) { if (c.on && !c.on()) con
 const rc0 = P.resolveCollisions;
 P.resolveCollisions = function (game) {
   rc0.apply(this, arguments);
-  if (!inside(this.pos)) { last = null; return; }
+  if (!inside(this.pos)) { last = null; solidTemple(this.pos); return; }
   if (last && hyp(this.pos.x - last.x, this.pos.z - last.z) < 14) {   // cegah menembus dinding saat bergerak cepat
     const dx = this.pos.x - last.x, dz = this.pos.z - last.z, n = Math.ceil(hyp(dx, dz) / 1.5);
     for (let i = 1; i <= n; i++) { const x = last.x + dx * i / n, z = last.z + dz * i / n, c = M.cell(x, z); if (solid(c[0], c[1])) { this.pos.x = last.x + dx * (i - 1) / n; this.pos.z = last.z + dz * (i - 1) / n; break; } }
@@ -77,6 +77,29 @@ P.resolveCollisions = function (game) {
   pushOut(this.pos, PR); pushProps(this.pos, PR);
   last = { x: this.pos.x, z: this.pos.z };
 };
+
+/* V2.16.1: badan kuil di Pulau Hutan padat (kotak penuh, termasuk sisi pintu) - tidak bisa ditembus */
+const TEMPLE_HALF = 8.75;
+const templeUp = () => !fl('es_collapse') && !fl('earth_done');
+function solidTemple(p) {
+  if (!templeUp()) return;
+  const m = TEMPLE_HALF + PR, dx = p.x - EXT.x, dz = p.z - EXT.z;
+  if (Math.abs(dx) >= m || Math.abs(dz) >= m) return;
+  if (Math.abs(dx) >= Math.abs(dz)) p.x = EXT.x + (dx < 0 ? -m : m); else p.z = EXT.z + (dz < 0 ? -m : m);
+}
+/* pintu kuil: tombol MASUK KUIL atau berjalan menabrak pintu */
+E.tryDoor = function () {
+  if (S.busy() || St.dead || inside() || !templeUp()) return;
+  if (!E.quest) return toast('Bab 3 belum termuat. Pastikan earth_quest.js ikut terunggah, lalu muat ulang.', 'warn');
+  if (E.canEnter()) return E.enter();
+  const why = E.sealReason(); if (why) toast(why, 'warn');
+};
+let doorCd = 0;
+function doorBump(dt) {
+  if (doorCd > 0) { doorCd -= dt; return; }
+  const dx = P.pos.x - EXT.x, dz = P.pos.z - EXT.z;
+  if (dx > 8.6 && dx < 10.1 && Math.abs(dz) < 1.7 && P.speed > 0 && Math.sin(P.heading) < -.6 && !C.UI.modal) { doorCd = 5; E.tryDoor(); }
+}
 
 /* ---------- membangun ruang dalam ---------- */
 const root = E.root = new T.Group(); root.name = 'sanctuary'; root.position.set(0, 0, 0);
@@ -180,7 +203,6 @@ function buildExterior() {
   for (let i = 0; i < 6; i++) { const sz = (i % 2 ? 1 : -1) * (2.6 + i * .7); rootLine(ext, [[x + 2, h + 8 - i * .5, z + sz * .25], [x + 6, h + 4.5, z + sz * .7], [x + 8.8, h + 1.5, z + sz], [x + 10, h + .1, z + sz * 1.15]], .2, i % 3 ? 0x4a6a2a : 0x5b4028); }
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, o = add(ruin, octG, lam(0x6a6f70), x + Math.cos(a) * (2 + i % 4), h + .8 + (i % 3) * .5, z + Math.sin(a) * (2 + i % 4)); o.scale.set(2.2, 1.2 + i % 3, 2); o.rotation.set(i, i * 2, i * 3); }
   add(ruin, torG, glow(0x35e08a, .5), x, h + .3, z).scale.setScalar(6); ruin.children[ruin.children.length - 1].rotation.x = Math.PI / 2;
-  for (let a = -1; a <= 1; a += .5) for (let b = -1; b <= 1; b += .5) { if (a === 1 && Math.abs(b) < .6) continue; if (Math.abs(a) < 1 && Math.abs(b) < 1) continue; G.colliders.push({ x: x + a * 7.4, z: z + b * 7.4, r: 2.4, es: 1 }); }
 }
 
 /* bersihkan pohon/batu yang menutupi kuil (hanya di sekitar pintu); data jarak-pandang (J.RD) ikut diperbarui */
@@ -291,7 +313,7 @@ function puzzles() {
   const F = M.FLOOR;
   /* pintu masuk kuil & keluar */
   const door = S.sitePos('es_door');
-  S.addInter({ id: 'es_enter', x: door.x - 1, z: door.z, r: 4.5, realm: null, label: 'MASUK KUIL', on: () => E.canEnter && E.canEnter(), fn: () => E.enter() });
+  S.addInter({ id: 'es_enter', x: door.x - 1, z: door.z, r: 4.5, realm: null, label: 'MASUK KUIL', on: templeUp, fn: () => E.tryDoor() });
   inter('es_leave', 'es_exit', 'KELUAR KUIL', () => !fl('es_collapse'), () => E.leave());
   /* akar mati */
   inter('es_cut', 'es_deadroot', 'TEBAS AKAR MATI', () => !fl('es_dead'), () => { setf('es_dead'); snd(null, 'boom'); toast('Akar kering runtuh. Akar yang masih hijau tetap hidup: lewati saat ia menarik diri.'); if (vfx()) { const p = S.sitePos('es_deadroot'); vfx().burst(p.x, F + 1.5, p.z - 2, { n: 24, speed: 5, life: .9, s0: .8, s1: .05, c0: 0xa88a60, c1: 0x5a4028 }); } }, 5);
@@ -361,7 +383,7 @@ G.register({ name: 'earth_world', update(dt) { if (!S.st) return; try {
   if (clearN < 6) { clearT -= dt; if (clearT <= 0) { clearT = 3; clearN++; clearSite(); } }
   const out = !inside(), dExt = hyp(P.pos.x - EXT.x, P.pos.z - EXT.z);
   ext.visible = out && dExt < 260 && !fl('es_collapse'); ruin.visible = out && dExt < 260 && fl('es_collapse');
-  if (out) { if (wasIn) { wasIn = false; E.removeMons(); E.clearTele(); }
+  if (out) { doorBump(dt); if (wasIn) { wasIn = false; E.removeMons(); E.clearTele(); }
     if (dExt < 45 && !S.busy()) { ambT -= dt; if (ambT <= 0) { ambT = 7 + Math.random() * 5; snd('vo_hum'); } }
     monsters(); return; }
   if (!wasIn) { wasIn = true; S.syncEnv(true); }
@@ -403,5 +425,5 @@ G.register({ name: 'earth_world', update(dt) { if (!S.st) return; try {
 } catch (e) { if (!E.err) { E.err = e; console.warn('earth_world', e); } } } });
 
 build(); buildExterior(); puzzles();
-console.log('[earth] dunia V2.16.0 siap');
+console.log('[earth] dunia V2.16.1 siap');
 })();

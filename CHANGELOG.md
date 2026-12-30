@@ -1,6 +1,12 @@
 # V2.16.0 - Bab 3: Earth Awakening (Tharok)
 **File baru**: `earth_map.js`, `earth_models.js`, `earth_world.js`, `earth_quest.js`. **Diubah**: `index.html` (tag script + footer), `story.js` (penjaga 1 baris di pelacak quest agar tidak error saat muat ulang sebelum quest Bab 3 terdaftar), `fire32.js` (Arsip: entri tiap bab hanya tampil setelah bab itu dimulai), `CHANGELOG.md`. **Dihapus**: tidak ada. Login, akun, JKM ID, Cloud Save, role Owner, Firebase tidak diubah; **rules tidak perlu Publish ulang**.
 
+## V2.16.1 — perbaikan Bab 3
+- Kuil di Pulau Hutan kini padat di semua sisi (sebelumnya sisi pintu bisa ditembus).
+- Masuk kuil: tombol MASUK KUIL atau berjalan menabrak pintu. Jika kuil belum bisa dimasuki, muncul alasannya.
+- Bab 3 lebih jelas dimulai: kartu "BAB 3 · EARTH AWAKENING" setelah bisikan; syarat mulai membaca semua tanda tamat Bab 2.
+- File diubah: earth_world.js, earth_quest.js, index.html, CHANGELOG.md. firebase-config.js & firestore-free.rules tidak diubah.
+
 ## Isi
 - Quest EARTH-00..09 (terbuka setelah WATER-08), kuil piramida di Pulau Hutan, ruang dalam terpisah: Broken Path, Living Roots, Tiga Segel, Path of Roots, Path of Stone, Path of Balance, Inti Kuil.
 - Monster: Stone Crawler, Root Stalker, Ancient Sentinel, Verdant Warden (model, animasi, skill, drop sendiri).

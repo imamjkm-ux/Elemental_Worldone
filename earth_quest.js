@@ -24,7 +24,7 @@ function css() { if (cssDone) return; cssDone = true; const s = document.createE
 function ui(text) { css(); if (!obj) { obj = document.createElement('div'); obj.id = 'es34'; document.body.appendChild(obj); } if (!text) { obj.style.display = 'none'; return; } if (obj.textContent !== text) obj.textContent = text; obj.style.display = 'block'; }
 E.note = function (text, secs) { css(); if (!msg) { msg = document.createElement('div'); msg.id = 'es34msg'; document.body.appendChild(msg); } msg.textContent = text; msg.style.display = 'block'; msgT = secs || 5; };
 const note = E.note;
-function card(html, cls, done) { css(); const d = document.createElement('div'); d.id = 'es34card'; if (cls) d.className = cls; d.innerHTML = html; const b = document.createElement('button'); b.textContent = 'LANJUT'; d.appendChild(b); document.body.appendChild(d); C.UI.setModal('earth34'); b.onclick = () => { d.remove(); if (C.UI.modal === 'earth34') C.UI.setModal(null); if (done) done(); }; }
+function card(html, cls, done) { css(); const old = document.getElementById('es34card'); if (old) old.remove(); const d = document.createElement('div'); d.id = 'es34card'; if (cls) d.className = cls; d.innerHTML = html; const b = document.createElement('button'); b.textContent = 'LANJUT'; d.appendChild(b); document.body.appendChild(d); C.UI.setModal('earth34'); b.onclick = () => { d.remove(); if (C.UI.modal === 'earth34') C.UI.setModal(null); if (done) done(); }; }
 E.card = card;
 
 /* ---------- Arsip Memori ---------- */
@@ -178,7 +178,7 @@ const shot = (d, o, cam, sub, extra) => Object.assign({ d, o, cam, sub }, extra 
 S.defCut('earth_whisper', { mood: 'calm', aura: true, shots: [
   shot(5, 'p', { orb: { a0: 0, a1: 1.2, r: 6, h: 2.4, lh: 1.6 } }, L('???', 'Air telah mengalir bersamamu. Kini... dengarkan akar-akar di barat.')),
   shot(5, 'p', { orb: { a0: 1.4, a1: 2.6, r: 6, h: 2.6, lh: 1.6 } }, L('???', 'Di Pulau Hutan ada tempat yang lupa bagaimana caranya tumbuh.'))
-], fin: () => { S.st.cuts.earth_whisper = true; } });
+], fin: () => { S.st.cuts.earth_whisper = true; E.introCard = true; } });
 
 function grabFx(on) { if (on) { const g = new T.Group(); G.scene.add(g); const p = { x: P.pos.x, z: P.pos.z }; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; E.rootLine(g, [[Math.cos(a) * 5, -.5, Math.sin(a) * 5], [Math.cos(a) * 3, 1.5, Math.sin(a) * 3], [Math.cos(a + 1) * 1.2, 2.6, Math.sin(a + 1) * 1.2], [Math.cos(a + 2) * .5, 3.6, Math.sin(a + 2) * .5]], .2, 0x5b4028); } g.position.set(p.x, F - 4, p.z); grab = { g, t: 0, x: p.x, z: p.z }; snd(null, 'boom'); }
   else if (grab) { G.scene.remove(grab.g); if (P.model) P.model.position.set(P.pos.x, P.pos.y, P.pos.z); grab = null; } }
@@ -245,7 +245,9 @@ K.eportal = { tick(q) { if (fl('es_portal_done')) return S.addProg(q, 1); if (!i
   if (d < 2.4) { setf('es_portal_done'); S.cutscene('earth_portal'); S.addProg(q, 1); } } };
 
 /* ---------- quest ---------- */
-const eligible = () => !!St.pre && fl('guardian_water_done') && !(St.pre.own && St.pre.own.earth);
+const hasEarth = () => !!(St.pre && St.pre.own && St.pre.own.earth);
+const waterDone = () => fl('guardian_water_done') || fl('water_given') || S.isDone('water_08') || !!(St.pre && St.pre.own && St.pre.own.water);
+const eligible = () => !!St.pre && waterDone() && !hasEarth();   // save lama (pre=null) tidak terkena
 let prev = null;
 const Q = (id, name, loc, desc, o, extra) => { S.addQuest(Object.assign({ id, name, loc, desc, obj: o, ch: 0, type: 'main', auto: true, lvl: 12, req: prev ? [prev] : [], cond: prev ? undefined : eligible, reward: { exp: 90 } }, extra)); prev = id; };
 const flags = (label, list) => ({ k: 'eflag', label, flags: list, text: label });
@@ -281,7 +283,12 @@ Q('earth_09', 'The Black Portal', 'Inti Kuil', 'Kuil runtuh. Satu jalan terbuka.
   { k: 'ecut', id: 'earth_collapse', flag: 'es_collapse', inside: true, text: 'Kuil mulai runtuh!' },
   { k: 'eportal', text: 'Masuki portal hitam' }], { reward: { exp: 200 } });
 prev = null;
-E.canEnter = () => !!St.pre && (S.isActive('earth_00') || (S.isDone('earth_00') && !S.isDone('earth_09')) || (S.st.q.earth_00 && !S.isDone('earth_09')));
+E.canEnter = () => !!S.st.q.earth_00 && !S.isDone('earth_09');
+E.sealReason = () => {
+  if (S.st.q.earth_00) return '';
+  if (eligible()) { S.start('earth_00'); return 'Bisikan memanggilmu... sentuh pintu sekali lagi.'; }
+  return waterDone() ? 'Kuil ini sudah tenang.' : 'Pintu kuil tersegel. Selesaikan Bab 2: Water terlebih dahulu (ambil elemen Air).';
+};
 function finishChapter() {
   setf('earth_done'); setf('ch4_ready'); portal.visible = false; E.removeMons(); E.clearTele();
   const d = at('es_door'); P.pos.set(d.x + 4, G.heightAt(d.x + 4, d.z), d.z); P.vy = 0; if (J.CameraRig) J.CameraRig.first = true; S.syncEnv(true);
@@ -301,6 +308,7 @@ G.register({ name: 'earth_quest', update(dt) { if (!S.st) return; try {
   if (inH && !fl('es_near')) { const p = at('es_center'); if (hyp(P.pos.x - p.x, P.pos.z - p.z) < 14) setf('es_near'); }
   if (fl('es_war')) E.checkD();
   if (!fl('earth_done') && fl('es_portal_done') && S.isDone('earth_09') && !S.busy() && !document.getElementById('es34card')) finishChapter();
+  if (E.introCard && !S.busy() && !C.UI.modal && !document.getElementById('es34card')) { E.introCard = false; card('<h3>BAB 3</h3><h2>EARTH AWAKENING</h2><div style="opacity:.85;font-size:13px;max-width:320px">Buka PETA → Pulau Hutan, lalu masuki kuil berbentuk segitiga.</div>'); }
   if (E.awakenCard && !S.busy() && !C.UI.modal) { E.awakenCard = false; awakenCard(); }
   fight(dt);
   /* objektif di layar */
@@ -333,5 +341,5 @@ G.register({ name: 'earth_quest', update(dt) { if (!S.st) return; try {
   if (prison) { prison.t -= dt; if (prison.t <= 0 || !boss()) freePrison(); }
 } catch (e) { if (!E.qerr) { E.qerr = e; console.warn('earth_quest', e); } } } });
 G.register({ name: 'earth_modal34', update() {} });
-console.log('[earth] quest & boss V2.16.0 aktif');
+console.log('[earth] quest & boss V2.16.1 aktif');
 })();
