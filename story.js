@@ -421,7 +421,7 @@
   S.tracker = function () {
     if (!S.ready) return null;
     const id = S.st.track; const q = id && S.st.q[id]; if (!q || q.s !== 'active') return null;
-    q.id = id; const d = S.qdef[id], o = d.obj[q.i]; if (!o) return null;
+    q.id = id; const d = S.qdef[id]; if (!d) return null; const o = d.obj[q.i]; if (!o) return null;
     const t = S.target(q); let dist = '';
     if (t) { const here = S.realmOf(C.Player.pos) === (t.realm || null); dist = here ? Math.round(hyp(C.Player.pos.x - t.x, C.Player.pos.z - t.z)) + ' m' : (t.realm ? 'di ' + S.realmName(t.realm) : 'beda wilayah'); }
     const p = q.p[q.i] || 0, n = o.n || 1;

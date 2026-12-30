@@ -252,7 +252,7 @@
     ['fs_mf3', 'F-MF3 · Api Terakhir', 'Sang penjaga mempertahankan satu nyala kecil di telapak tangannya, sendirian di ruang kosong.\n"Kalau semuanya padam, setidaknya satu ini akan tetap kujaga."']
   ];
   /* Bab 2+: elemen lain menambah entri lewat F.archive.extra; yang belum dimulai tidak ditampilkan */
-  const arcAll = function () { const x = F.archive.extra; return x.some(function (a) { return fl(a[0]); }) ? ARC.concat(x) : ARC; };
+  const arcAll = function () { const x = F.archive.extra, grp = function (k) { return k.slice(0, 3); }; return ARC.concat(x.filter(function (a) { return x.some(function (b) { return grp(b[0]) === grp(a[0]) && fl(b[0]); }); })); };
   F.archive = { extra: [], count: function () { return ARC.concat(F.archive.extra).filter(function (a) { return fl(a[0]); }).length; }, open: openArchive, close: closeArchive };
   function closeArchive() { const e = document.getElementById('ar32'); if (e) e.parentNode.removeChild(e); if (C.UI.modal === 'arsip32') C.UI.setModal(null); }
   function openArchive() {

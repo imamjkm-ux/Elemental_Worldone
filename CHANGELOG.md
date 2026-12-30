@@ -1,3 +1,18 @@
+# V2.16.0 - Bab 3: Earth Awakening (Tharok)
+**File baru**: `earth_map.js`, `earth_models.js`, `earth_world.js`, `earth_quest.js`. **Diubah**: `index.html` (tag script + footer), `story.js` (penjaga 1 baris di pelacak quest agar tidak error saat muat ulang sebelum quest Bab 3 terdaftar), `fire32.js` (Arsip: entri tiap bab hanya tampil setelah bab itu dimulai), `CHANGELOG.md`. **Dihapus**: tidak ada. Login, akun, JKM ID, Cloud Save, role Owner, Firebase tidak diubah; **rules tidak perlu Publish ulang**.
+
+## Isi
+- Quest EARTH-00..09 (terbuka setelah WATER-08), kuil piramida di Pulau Hutan, ruang dalam terpisah: Broken Path, Living Roots, Tiga Segel, Path of Roots, Path of Stone, Path of Balance, Inti Kuil.
+- Monster: Stone Crawler, Root Stalker, Ancient Sentinel, Verdant Warden (model, animasi, skill, drop sendiri).
+- Tharok: model prosedural (bukan .glb), 3 fase (4 + 5 skill + Three Heartroots), dialog dan cinematic.
+- Earth diberikan lewat `J.Pre.grant('earth')`; keruntuhan kuil; portal hitam; kartu Bab 4 "The Unknown Destination" (flag `ch4_ready`; isi Bab 4 belum dibuat). Arzakiel tidak muncul.
+- Kalah atau keluar game: lanjut dari titik aman; puzzle tersimpan. Save lama (tanpa Pre-Awakening) tidak diubah.
+
+## Catatan
+- `JKM_ELEMENTAL_CHAPTERS.md` masih menyebut Guardian Earth "Terragon" dan Bab 4 Wind; yang dipakai spesifikasi Owner (Tharok). Dokumen belum diubah.
+- Suara memakai efek prosedural yang sudah ada; suara hutan/angin khusus belum ada.
+- Belum diuji di Android asli dan Firebase asli.
+
 # V2.15.0 - Bab 2: Water Awakening terintegrasi
 **File baru**: `water_awakening.js`, `water_fx.js`, `water_visual.js`. **Diubah**: `fire32.js` (Arsip bisa memuat entri Water, judul tanpa "Api"), `index.html` (tag script + footer), `CHANGELOG.md`. **Dihapus**: tidak ada. Login, akun, JKM ID, Cloud Save, role Owner, Firebase tidak diubah; **rules tidak perlu Publish ulang**.
 
