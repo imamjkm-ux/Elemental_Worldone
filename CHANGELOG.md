@@ -1,3 +1,12 @@
+# V2.18.0 - Bab 4: Wind Awakening (The Shattered Skies)
+**File baru**: `wind_models.js`, `wind_world.js`, `wind_quest.js`. **Diubah**: `earth_quest.js` (akhir Bab 3: cinematic portal baru, langsung lanjut ke Bab 4), `index.html` (tag script + footer), `CHANGELOG.md`. **Dihapus**: tidak ada. firebase-config.js, firestore-free.rules, login, akun, JKM ID, Cloud Save, role Owner tidak diubah; **rules tidak perlu Publish ulang**.
+
+- Tiga pulau: Broken Skybridge, Stormbound Ruins, The Fallen Kingdom; arus angin, jembatan angin, pusaran, embusan, lima mekanisme.
+- Quest `wind_00`-`wind_10`. Boss Tempest Warden (lima skill, 3 fase), Wind Awakening (Element 4/6).
+- Orang Bertopeng (identitas tidak diungkap) dan pertanda petir. Lightning belum diberikan; Bab 5 tidak dibuat.
+- Pemain yang sudah menamatkan Bab 3 mendapat tombol "MULAI BAB 4". Save lama (yang sudah punya semua elemen) tidak berubah.
+- Audio angin, distorsi, dan lainnya adalah sintesis sederhana / efek yang sudah ada.
+
 # V2.17.0 — Gameplay, progresi & visual (dibangun di atas V2.16.1)
 **File baru**: `flame.js`, `reward_feed.js`. **Dihapus**: tidak ada. firebase-config.js, firestore-free.rules, login, akun, JKM ID, Cloud Save, role Owner tidak diubah; **rules tidak perlu Publish ulang**.
 

@@ -267,10 +267,13 @@ S.defCut('earth_collapse', { mood: 'dark', shots: [
   shot(4, 'p', sc([0, 6, 11], [0, 5, 10], [0, 1, -4], [0, 1, -4]), L('', 'Inti energi kuil telah berpindah ke dalam tubuhmu.'))
 ], fin: () => { setf('es_collapse'); S.st.cuts.earth_collapse = true; } });
 
+/* V2.18.0: kamera mengikuti dari belakang, ruang menggelap, distorsi, pemain menghilang */
+let pw = null;
+const pwReset = () => { if (P.model) P.model.scale.set(1, 1, 1); P.parts.legL.rotation.x = P.parts.legR.rotation.x = 0; pw = null; };
 S.defCut('earth_portal', { mood: 'dark', shots: [
-  shot(4, 'sp:es_portal', sc([0, 2.4, 9], [0, 2.4, 5], [0, 2.4, 0], [0, 2.4, 0]), L('???', 'Perjalananmu belum berakhir...')),
-  shot(3, 'sp:es_portal', sc([0, 2.4, 4], [0, 2.4, 1], [0, 2.4, 0], [0, 2.4, 0]), L('', 'Kau melangkah masuk. Semuanya menjadi hitam.'), { on: () => vfx().flash('#000', .9, 1.2) })
-], fin: () => { S.st.cuts.earth_portal = true; } });
+  shot(5, 'sp:es_portal', sc([1.2, 3, 10], [.6, 2.8, 5.5], [0, 2, 0], [0, 2.2, 0]), L('???', 'Perjalananmu belum berakhir...'), { on: () => { const p = at('es_portal'); P.pos.set(p.x, F, p.z + 5.2); P.heading = Math.PI; pw = { p }; }, each: k => { if (!pw) return; P.pos.set(pw.p.x, F, pw.p.z + 5.2 - k * 4.4); P.heading = Math.PI; const w = Math.sin(k * 26) * .55; P.parts.legL.rotation.x = w; P.parts.legR.rotation.x = -w; const sc2 = G.scene.fog; if (sc2) { sc2.near = 26 * (1 - k); sc2.far = 120 - k * 100; } } }),
+  shot(3, 'sp:es_portal', sc([0, 2.8, 5.5], [0, 2.4, 3.4], [0, 2.2, 0], [0, 2.4, 0]), L('', 'Ruang di sekitarmu terpelintir. Kau melangkah masuk.'), { on: () => { snd('vo_rift', 'whoosh'); }, each: k => { if (!pw) return; P.pos.set(pw.p.x, F + k * .9, pw.p.z + .8 - k * .8); if (P.model) { P.model.position.copy(P.pos); P.model.scale.set(Math.max(.02, 1 - k), 1 + Math.sin(k * 30) * .2 * k + k * .4, Math.max(.02, 1 - k)); P.model.rotation.y = P.heading + k * 7; } if (k > .7) vfx().flash('#000', Math.min(1, (k - .7) * 4), .5); } })
+], fin: () => { pwReset(); S.st.cuts.earth_portal = true; } });
 
 /* ---------- portal hitam ---------- */
 const portal = new T.Group(); portal.visible = false; G.scene.add(portal);
@@ -336,7 +339,9 @@ E.sealReason = () => {
 function finishChapter() {
   setf('earth_done'); setf('ch4_ready'); portal.visible = false; E.removeMons(); E.clearTele();
   const d = at('es_door'); P.pos.set(d.x + 4, G.heightAt(d.x + 4, d.z), d.z); P.vy = 0; if (J.CameraRig) J.CameraRig.first = true; S.syncEnv(true);
-  card('<h3>BAB 3 · EARTH AWAKENING</h3><h2>SELESAI</h2><div style="height:14px"></div><h3>BAB 4</h3><h2>THE UNKNOWN DESTINATION</h2><div style="opacity:.75;font-size:13px">Segera hadir.</div>', 'dark');
+  /* V2.18.0: portal langsung berlanjut ke Bab 4 */
+  if (J.Wind && J.Wind.quest && J.Wind.begin()) return;
+  card('<h3>BAB 3 · EARTH AWAKENING</h3><h2>SELESAI</h2>', 'dark');
 }
 
 /* ---------- tick ---------- */
@@ -370,7 +375,7 @@ G.register({ name: 'earth_quest', update(dt) { if (!S.st) return; try {
     balObj.forEach((o, i) => o.position.y = F + .9 + (fl('es_hb') ? 2 : bal[i]) * .4); }
   /* warna akar besar: kering saat runtuh */
   if (fl('es_collapse') && !E.dried) { E.dried = true; const dry = lam(0x8a7458); E.roots.forEach(r => r.material = dry); }
-  portal.visible = inH && fl('es_collapse') && S.isActive('earth_09') && !S.st.cuts.earth_portal;
+  portal.visible = (inH && fl('es_collapse') && S.isActive('earth_09') && !S.st.cuts.earth_portal) || (S.cut.active && S.cut.id === 'earth_portal');
   if (portal.visible) portal.children.forEach(o => { if (o.userData.spin) o.rotation.z += o.userData.spin * dt; else if (o.userData.orb) { const a = o.userData.a + clock * 1.8, r = 1 + ((clock * .7 + o.userData.a) % 1.6); o.position.x = Math.cos(a) * r; o.position.y = Math.sin(a) * r; o.rotation.z = a + 1.2; } });
   /* batu runtuh di sekitar pemain (hanya visual) */
   const collapsing = inH && fl('es_collapse') !== false && (collapse || fl('es_collapse'));
