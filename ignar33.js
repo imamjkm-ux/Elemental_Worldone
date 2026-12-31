@@ -147,7 +147,8 @@
   const dmgP = function (m, mult) { if (!St.dead) { Ig.stats.hits++; S.dmgPlayer(Math.round(m.def.dmg * mult)); } };
   const inCircle = function (x, z, r) { const P = C.Player.pos; return hyp(P.x - x, P.z - z) < r; };
   const colA = function (B) { return B.tint; };
-  const boom = function (x, z, R, c, n) { const v = VF(); v.ringWave(x, z, 1, R, c, 0.7); v.burst(x, gy(x, z) + 0.6, z, { n: n || 18, speed: 8, life: 0.7, s0: 0.9, s1: 0.05, c0: c, c1: 0xffe08a }); try { C.Audio.sfx('boom', 0.5); } catch (e) { } S.shake(0.12, 0.25); };
+  const FX = () => J.Flame;
+  const boom = function (x, z, R, c, n) { const v = VF(); if (J.Flame && R >= 5) J.Flame.column(x, z, R * .9, R * .22); v.ringWave(x, z, 1, R, c, 0.7); v.burst(x, gy(x, z) + 0.6, z, { n: n || 18, speed: 8, life: 0.7, s0: 0.9, s1: 0.05, c0: c, c1: 0xffe08a }); try { C.Audio.sfx('boom', 0.5); } catch (e) { } S.shake(0.12, 0.25); };
   const faceP = function (m) { return Math.atan2(C.Player.pos.x - m.pos.x, C.Player.pos.z - m.pos.z); };
   /* gelombang cincin: kena bila pemain di darat dan di pita radius (menghindar: melompat / menjauh) */
   const ringWave = function (m, x, z, r0, r1, dur, w, mult, color) {
@@ -160,22 +161,22 @@
   ATT.magma_slam = function (m, B) {
     const a0 = faceP(m), R = 6.5, x = m.pos.x + Math.sin(a0) * 3.2, z = m.pos.z + Math.cos(a0) * 3.2; m.heading = a0;
     VF().telegraph('circle', x, z, R, 0, 1.15);
-    return { name: 'magma_slam', pose: 'slam', k0: 0.55, dur: 2.1, start: function () { try { C.Audio.sfx('charge', 0.4); } catch (e) { } }, end: function () { boom(x, z, R, colA(B), 24); if (inCircle(x, z, R) && grounded()) dmgP(m, 1.15); ringWave(m, x, z, R, R + 11, 1.0, 1.6, 0.85, 0xff4a0a); } };
+    return { name: 'magma_slam', pose: 'slam', k0: 0.55, dur: 2.1, start: function () { try { C.Audio.sfx('charge', 0.4); } catch (e) { } }, end: function () { boom(x, z, R, colA(B), 24); if (FX()) { FX().burst(x, z, R, 16); FX().column(x, z, 6, 1.6); } S.shake(.35, .5); if (inCircle(x, z, R) && grounded()) dmgP(m, 1.15); ringWave(m, x, z, R, R + 11, 1.0, 1.6, 0.85, 0xff4a0a); } };
   };
   ATT.infernal_sweep = function (m, B) {
     const a0 = faceP(m), size = 10.5, half = 1.0; m.heading = a0;
     VF().telegraph('cone', m.pos.x, m.pos.z, size, a0, 1.25, { half: half });
-    return { name: 'infernal_sweep', pose: 'sweep', k0: 0.7, dur: 1.9, end: function () { const P = C.Player.pos, d = hyp(P.x - m.pos.x, P.z - m.pos.z), a = Math.atan2(P.x - m.pos.x, P.z - m.pos.z); let df = Math.abs(a - a0); if (df > Math.PI) df = TAU - df; for (let i = 0; i < 9; i++) { const aa = a0 + (i / 8 - 0.5) * half * 2, x = m.pos.x + Math.sin(aa) * size * 0.75, z = m.pos.z + Math.cos(aa) * size * 0.75; VF().burst(x, gy(x, z) + 1, z, { n: 5, speed: 4, life: 0.5, s0: 0.8, s1: 0.05, c0: B.tint, c1: 0xffe08a }); } S.shake(0.14, 0.25); if (d < size && df < half) dmgP(m, 1.25); } };
+    return { name: 'infernal_sweep', pose: 'sweep', k0: 0.7, dur: 1.9, end: function () { if (FX()) FX().arc(m.pos.x, m.pos.z, a0, half, size, 3); VF().flash('#ff8a2a', .18, .25); const P = C.Player.pos, d = hyp(P.x - m.pos.x, P.z - m.pos.z), a = Math.atan2(P.x - m.pos.x, P.z - m.pos.z); let df = Math.abs(a - a0); if (df > Math.PI) df = TAU - df; for (let i = 0; i < 9; i++) { const aa = a0 + (i / 8 - 0.5) * half * 2, x = m.pos.x + Math.sin(aa) * size * 0.75, z = m.pos.z + Math.cos(aa) * size * 0.75; VF().burst(x, gy(x, z) + 1, z, { n: 5, speed: 4, life: 0.5, s0: 0.8, s1: 0.05, c0: B.tint, c1: 0xffe08a }); } S.shake(0.14, 0.25); if (d < size && df < half) dmgP(m, 1.25); } };
   };
   ATT.flame_roar = function (m, B) {
     const a0 = faceP(m), size = 15, half = 0.5; m.heading = a0;
     VF().telegraph('cone', m.pos.x, m.pos.z, size, a0, 1.45, { half: half });
-    return { name: 'flame_roar', pose: 'roar', k0: 0.7, dur: 2.2, start: function () { try { C.Audio.sfx('roar', 0.7); } catch (e) { } }, end: function () { const P = C.Player.pos, d = hyp(P.x - m.pos.x, P.z - m.pos.z), a = Math.atan2(P.x - m.pos.x, P.z - m.pos.z); let df = Math.abs(a - a0); if (df > Math.PI) df = TAU - df; for (let i = 1; i <= 6; i++) { const x = m.pos.x + Math.sin(a0) * i * 2.5, z = m.pos.z + Math.cos(a0) * i * 2.5; VF().burst(x, gy(x, z) + 1.2, z, { n: 7, speed: 5, life: 0.6, s0: 1.0, s1: 0.1, c0: 0xff7a1a, c1: 0xffe08a }); } S.shake(0.2, 0.4); if (d < size && df < half) dmgP(m, 1.1); } };
+    return { name: 'flame_roar', pose: 'roar', k0: 0.7, dur: 2.2, start: function () { try { C.Audio.sfx('roar', 0.7); } catch (e) { } }, end: function () { if (FX()) for (let w = 0; w < 3; w++) { FX().line(m.pos.x, m.pos.z, a0 - half * .6 + w * half * .6, size, 1.6, { delay: w * .04 }); } VF().flash('#ffae3a', .22, .3); const P = C.Player.pos, d = hyp(P.x - m.pos.x, P.z - m.pos.z), a = Math.atan2(P.x - m.pos.x, P.z - m.pos.z); let df = Math.abs(a - a0); if (df > Math.PI) df = TAU - df; for (let i = 1; i <= 6; i++) { const x = m.pos.x + Math.sin(a0) * i * 2.5, z = m.pos.z + Math.cos(a0) * i * 2.5; VF().burst(x, gy(x, z) + 1.2, z, { n: 7, speed: 5, life: 0.6, s0: 1.0, s1: 0.1, c0: 0xff7a1a, c1: 0xffe08a }); } S.shake(0.2, 0.4); if (d < size && df < half) dmgP(m, 1.1); } };
   };
   ATT.eruption_mark = function (m, B) {
     const P = C.Player.pos, pts = [{ x: P.x, z: P.z }]; for (let i = 0; i < 4; i++) { const a = rnd(0, TAU), r = rnd(3, 9); pts.push({ x: P.x + Math.cos(a) * r, z: P.z + Math.sin(a) * r }); }
     pts.forEach(function (p) { VF().telegraph('circle', p.x, p.z, 2.8, 0, 1.5); });
-    return { name: 'eruption_mark', pose: 'mark', k0: 0.65, dur: 2.5, end: function () { pts.forEach(function (p, i) { setTimeout(function () { boom(p.x, p.z, 2.8, 0xff5a12, 14); const v = VF(); for (let j = 0; j < 4; j++) v.emit({ x: p.x, y: gy(p.x, p.z) + 0.5 + j * 0.6, z: p.z, vx: 0, vy: 7, vz: 0, life: 0.8, s0: 1.0, s1: 0.1, c0: 0xff7a1a, c1: 0xffe08a }); if (inCircle(p.x, p.z, 2.8) && grounded()) dmgP(m, 1.0); }, i * 90); }); } };
+    return { name: 'eruption_mark', pose: 'mark', k0: 0.65, dur: 2.5, end: function () { pts.forEach(function (p, i) { setTimeout(function () { boom(p.x, p.z, 2.8, 0xff5a12, 14); if (FX()) FX().column(p.x, p.z, 5, 1.2); const v = VF(); for (let j = 0; j < 4; j++) v.emit({ x: p.x, y: gy(p.x, p.z) + 0.5 + j * 0.6, z: p.z, vx: 0, vy: 7, vz: 0, life: 0.8, s0: 1.0, s1: 0.1, c0: 0xff7a1a, c1: 0xffe08a }); if (inCircle(p.x, p.z, 2.8) && grounded()) dmgP(m, 1.0); }, i * 90); }); } };
   };
 
   /* ----- Fase 2 ----- */
@@ -185,7 +186,7 @@
       for (let i = 0; i < 3; i++) if (!done[i] && tt >= 0.5 + i * 0.6) {
         done[i] = true; const tx = C.Player.pos.x + (i ? rnd(-3, 3) : 0), tz = C.Player.pos.z + (i ? rnd(-3, 3) : 0), ty = gy(tx, tz);
         VF().telegraph('circle', tx, tz, 3.6, 0, 1.35); const r = rock(); r.scale.set(1.1, 1.1, 1.1); r.position.set(tx - 6, ty + 16, tz - 6); scene.add(r);
-        addFx(1.35, function (k2) { r.position.set(lerp(tx - 6, tx, k2), lerp(ty + 16, ty + 0.6, k2 * k2), lerp(tz - 6, tz, k2)); r.rotation.x += 0.2; r.rotation.y += 0.17; if (k2 >= 0.98) { scene.remove(r); boom(tx, tz, 3.6, 0xff4a0a, 22); if (inCircle(tx, tz, 3.6)) dmgP(m, 1.15); } else if (k2 >= 0.999) scene.remove(r); });
+        let trail = 0; addFx(1.35, function (k2) { r.position.set(lerp(tx - 6, tx, k2), lerp(ty + 16, ty + 0.6, k2 * k2), lerp(tz - 6, tz, k2)); if (FX() && k2 - trail > .07) { trail = k2; FX().spawn(r.position.x, r.position.y - .8, r.position.z, 2.4, 3.2, .35); } r.rotation.x += 0.2; r.rotation.y += 0.17; if (k2 >= 0.98) { scene.remove(r); boom(tx, tz, 3.6, 0xff4a0a, 22); if (FX()) { FX().burst(tx, tz, 3.6, 10); FX().column(tx, tz, 4.5, 1.4); } if (inCircle(tx, tz, 3.6)) dmgP(m, 1.15); } else if (k2 >= 0.999) scene.remove(r); });
       }
     } };
   };
@@ -193,19 +194,19 @@
     const a0 = faceP(m), L = 22; m.heading = a0; const dx = Math.sin(a0), dz = Math.cos(a0); let hit = false, moved = 0; const cen = CEN();
     VF().telegraph('rect', m.pos.x, m.pos.z, L, a0, 1.3, { width: 3.8 });
     return { name: 'inferno_charge', pose: 'charge', k0: 0.5, dur: 2.5, tick: function (k, dt, tt) {
-      if (tt >= 1.3 && tt < 1.85 && moved < L) { const st = Math.min(L - moved, 40 * dt), nx = m.pos.x + dx * st, nz = m.pos.z + dz * st; if (hyp(nx - cen.x, nz - cen.z) < 26) { m.pos.x = nx; m.pos.z = nz; moved += st; } const v = VF(); v.burst(m.pos.x, gy(m.pos.x, m.pos.z) + 0.5, m.pos.z, { n: 3, speed: 3, life: 0.5, s0: 0.8, s1: 0.05, c0: 0xff5a12, c1: 0x442210 }); if (!hit && hyp(C.Player.pos.x - m.pos.x, C.Player.pos.z - m.pos.z) < 3.0) { hit = true; dmgP(m, 1.4); } }
+      if (tt >= 1.3 && tt < 1.85 && moved < L) { if (FX()) { FX().spawn(m.pos.x, gy(m.pos.x, m.pos.z), m.pos.z, 3.6, 5, .7); FX().spawn(m.pos.x + dz * 1.4, gy(m.pos.x, m.pos.z), m.pos.z - dx * 1.4, 2, 2.6, .9); FX().spawn(m.pos.x - dz * 1.4, gy(m.pos.x, m.pos.z), m.pos.z + dx * 1.4, 2, 2.6, .9); } const st = Math.min(L - moved, 40 * dt), nx = m.pos.x + dx * st, nz = m.pos.z + dz * st; if (hyp(nx - cen.x, nz - cen.z) < 26) { m.pos.x = nx; m.pos.z = nz; moved += st; } const v = VF(); v.burst(m.pos.x, gy(m.pos.x, m.pos.z) + 0.5, m.pos.z, { n: 3, speed: 3, life: 0.5, s0: 0.8, s1: 0.05, c0: 0xff5a12, c1: 0x442210 }); if (!hit && hyp(C.Player.pos.x - m.pos.x, C.Player.pos.z - m.pos.z) < 3.0) { hit = true; dmgP(m, 1.4); } }
     }, end: function () { m.stunT = 1.6; S.shake(0.2, 0.3); S.bark && S.bark('IGNAR', 'Grrraaah!', 1.6); } };
   };
   ATT.core_explosion = function (m, B) {
-    const R = 13, x = m.pos.x, z = m.pos.z; VF().telegraph('circle', x, z, R, 0, 2.1);
-    return { name: 'core_explosion', pose: 'core', k0: 0.7, dur: 3.0, start: function () { try { C.Audio.sfx('charge', 0.7); } catch (e) { } }, tick: function (k, dt, tt) { if (tt > 0.3 && tt < 2.0 && Math.random() < 0.5) { const v = VF(); v.emit({ x: x + rnd(-1, 1), y: gy(x, z) + 3.4, z: z + rnd(-1, 1), vx: 0, vy: 0, vz: 0, life: 0.5, s0: 0.5, s1: 0.05, c0: 0xffc04a, c1: 0xff4a0a }); } }, end: function () { boom(x, z, R, 0xff5a12, 40); VF().flash('#ff8a3a', 0.2, 0.3); if (inCircle(x, z, R)) dmgP(m, 1.6); } };
+    const R = 13, x = m.pos.x, z = m.pos.z; VF().telegraph('circle', x, z, R, 0, 2.1); let ex = false, ct = 0;
+    return { name: 'core_explosion', pose: 'core', k0: 0.7, dur: 3.0, start: function () { try { C.Audio.sfx('charge', 0.7); } catch (e) { } }, tick: function (k, dt, tt) { if (FX() && tt > 0.3 && tt < 2.0 && tt - ct > .14) { ct = tt; const a = tt * 9; FX().spawn(x + Math.cos(a) * 2.4, gy(x, z) + .2, z + Math.sin(a) * 2.4, 1.3, 1.6 + tt, .45, { vx: -Math.cos(a) * 3, vz: -Math.sin(a) * 3, vy: 1.5 }); } if (FX() && !ex && tt >= 2.1) { ex = true; FX().burst(x, z, R * .9, 22); FX().column(x, z, 12, 3); VF().flash('#ffb04a', .3, .4); S.shake(.6, .7); } if (tt > 0.3 && tt < 2.0 && Math.random() < 0.5) { const v = VF(); v.emit({ x: x + rnd(-1, 1), y: gy(x, z) + 3.4, z: z + rnd(-1, 1), vx: 0, vy: 0, vz: 0, life: 0.5, s0: 0.5, s1: 0.05, c0: 0xffc04a, c1: 0xff4a0a }); } }, end: function () { boom(x, z, R, 0xff5a12, 40); VF().flash('#ff8a3a', 0.2, 0.3); if (inCircle(x, z, R)) dmgP(m, 1.6); } };
   };
   ATT.flame_pillars = function (m, B) {
     const pts = [], P = C.Player.pos; for (let i = 0; i < 7; i++) { const a = rnd(0, TAU), r = i < 2 ? rnd(0, 3) : rnd(3, 10); pts.push({ x: P.x + Math.cos(a) * r, z: P.z + Math.sin(a) * r, t: 0.3 + i * 0.5, s: false, d: false }); }
     return { name: 'flame_pillars', pose: 'pillars', k0: 1, dur: 4.5, tick: function (k, dt, tt) {
       pts.forEach(function (p) {
         if (!p.s && tt >= p.t) { p.s = true; VF().telegraph('circle', p.x, p.z, 2.4, 0, 0.95); }
-        if (p.s && !p.d && tt >= p.t + 0.95) { p.d = true; boom(p.x, p.z, 2.4, 0xff5a12, 12); const v = VF(); for (let j = 0; j < 6; j++) v.emit({ x: p.x + rnd(-0.5, 0.5), y: gy(p.x, p.z) + j * 0.8, z: p.z + rnd(-0.5, 0.5), vx: 0, vy: 6, vz: 0, life: 0.9, s0: 0.9, s1: 0.1, c0: 0xff7a1a, c1: 0xffe08a }); if (inCircle(p.x, p.z, 2.4) && grounded()) dmgP(m, 0.95); }
+        if (p.s && !p.d && tt >= p.t + 0.95) { p.d = true; boom(p.x, p.z, 2.4, 0xff5a12, 12); if (FX()) FX().column(p.x, p.z, 8, 1.35); const v = VF(); for (let j = 0; j < 6; j++) v.emit({ x: p.x + rnd(-0.5, 0.5), y: gy(p.x, p.z) + j * 0.8, z: p.z + rnd(-0.5, 0.5), vx: 0, vy: 6, vz: 0, life: 0.9, s0: 0.9, s1: 0.1, c0: 0xff7a1a, c1: 0xffe08a }); if (inCircle(p.x, p.z, 2.4) && grounded()) dmgP(m, 0.95); }
       });
     } };
   };
@@ -241,7 +242,7 @@
       const a = Math.PI / 4 + i * Math.PI / 2, x = cen.x + Math.cos(a) * 8, z = cen.z + Math.sin(a) * 8, y = gy(x, z), g = new T.Group(); g.position.set(x, y, z);
       const stoneM = new T.MeshLambertMaterial({ color: 0x2a2018, flatShading: true }), flm = new T.MeshBasicMaterial({ color: 0x5a6a8a, transparent: true, opacity: 0.7 });
       const bowl = new T.Mesh(gg('cyl'), stoneM); bowl.scale.set(0.9, 0.9, 0.9); bowl.position.y = 0.45; g.add(bowl); const rim = new T.Mesh(gg('cyl'), stoneM); rim.scale.set(1.2, 0.18, 1.2); rim.position.y = 0.95; g.add(rim);
-      const fl = new T.Mesh(gg('cone'), flm); fl.scale.set(0.5, 1.0, 0.5); fl.position.y = 1.5; g.add(fl);
+      const fl = new T.Mesh(gg('cone'), flm); fl.scale.set(0.5, 1.0, 0.5); fl.position.y = 1.5; if (J.Flame) J.Flame.apply(fl, { tint: 0x5a6a8a, embers: false }); g.add(fl);
       const beamM = new T.MeshBasicMaterial({ color: 0xff8a1a, transparent: true, opacity: 0.7, depthWrite: false, depthTest: false }), beam = new T.Mesh(gg('cyl'), beamM); beam.scale.set(0.24, 6, 0.24); beam.position.y = 4.6; beam.renderOrder = 20; g.add(beam); scene.add(g);
       const it = { g: g, fl: fl, flm: flm, beam: beam, x: x, z: z, id: 'ig32_br' + i }; p3.items.push(it);
       S.addInter({ id: it.id, x: x, z: z, realm: null, r: 3.4, label: 'NYALAKAN OBOR', fn: function () { lightBrazier(p3, i); } });
@@ -250,7 +251,7 @@
   }
   function whisperHint() { try { note(P3_MSG, 9, false); whisperAt = 9.3; } catch (e) { } }
   function lightBrazier(p3, i) {
-    if (p3.lit[i] || p3.calmed) return; p3.lit[i] = true; const it = p3.items[i]; it.flm.color.setHex(0xffd27a); it.flm.opacity = 0.95; it.fl.scale.set(0.6, 1.5, 0.6); p3.rage = Math.max(0, p3.rage - 30);
+    if (p3.lit[i] || p3.calmed) return; p3.lit[i] = true; const it = p3.items[i]; it.flm.color.setHex(0xffd27a); it.flm.opacity = 0.95; if (J.Flame) { J.Flame.tint(it.fl); it.fl.scale.set(1.2, 1.9, 1.2); } it.fl.scale.set(0.6, 1.5, 0.6); p3.rage = Math.max(0, p3.rage - 30);
     try { S.removeInter(it.id); S.activateFx({ x: it.x, z: it.z, y: gy(it.x, it.z) }, 0xffd27a); } catch (e) { }
     const n = p3.lit.filter(Boolean).length; objective(n);
     /* efek visual + notifikasi per obor (tanpa damage/collider) */

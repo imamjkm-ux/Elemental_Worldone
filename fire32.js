@@ -41,7 +41,7 @@
   const gy = function (x, z) { return G.heightAt(x, z); };
   const dec = { strips: [], door: null, doorCols: [], embers: [], furn: [], murals: [], flames: [] };
   function pillar(x, z, h, r) { const y = gy(x, z); add(new T.CylinderGeometry(r, r * 1.12, h, 8), stone, x, y + h / 2, z); add(new T.CylinderGeometry(r * 1.3, r * 1.3, 0.35, 8), dark, x, y + h + 0.15, z); }
-  function brazier(x, z, c) { const y = gy(x, z); add(new T.CylinderGeometry(0.5, 0.35, 1.0, 8), dark, x, y + 0.5, z); const f = add(new T.ConeGeometry(0.42, 0.9, 7), emb(c || 0xff7a1a, 0.9), x, y + 1.4, z); dec.flames.push(f); }
+  function brazier(x, z, c) { const y = gy(x, z); add(new T.CylinderGeometry(0.5, 0.35, 1.0, 8), dark, x, y + 0.5, z); const f = add(new T.ConeGeometry(0.42, 0.9, 7), emb(c || 0xff7a1a, 0.9), x, y + 1.4, z); if (J.Flame) J.Flame.apply(f, { tint: c }); dec.flames.push(f); }
   function altar(x, z, lit) { const y = gy(x, z); add(new T.BoxGeometry(1.8, 0.9, 1.1), stone, x, y + 0.45, z); const g = add(new T.SphereGeometry(0.28, 10, 8), emb(lit ? 0xffb347 : 0x6a3a1a, 0.9), x, y + 1.25, z); return g; }
   function build() {
     const O = S.sitePos('fs_gate');
@@ -221,8 +221,22 @@
   const mk = S.addQuest;
   const act = function (at, text, o) { return Object.assign({ k: 'activate', at: at, text: text, color: 0xff9a3a }, o); };
   mk({ id: 'fire_pro2', ch: 0, type: 'main', auto: true, name: 'Bisikan Pertama', giver: null, lvl: 1, loc: 'Pulau Awal', desc: 'Sebuah suara tanpa wajah memanggilmu. Dengarkan.', cond: function () { return isNewFire() && !!S.st.prologue; },
-    obj: [{ k: 'cut', id: 'fire_whisper', text: 'Dengarkan bisikan' }], reward: { exp: 50 }, onDone: function () { toast('Bisikan menunjuk ke Pulau Vulkanik di timur. Capai Lv 10 atau cari jalan ke sana.', 'good'); } });
-  mk({ id: 'fire_00', ch: 0, type: 'main', auto: true, name: 'Bara yang Memanggil', lvl: 10, loc: 'Pulau Vulkanik', desc: 'Rasa hangat menarikmu ke timur, ke Pulau Vulkanik.', req: ['fire_pro2'], cond: function () { return isNewFire() && (St.level >= 10 || !!S.st.pass.volcano); },
+    obj: [{ k: 'cut', id: 'fire_whisper', text: 'Dengarkan bisikan' }], reward: { exp: 50 }, onDone: function () { toast(St.level >= 10 ? 'Bisikan menunjuk ke Pulau Vulkanik di timur.' : 'Bisikan menunjuk ke timur. Capai Lv 10 dulu.', 'good'); } });
+  /* V2.17.0: Fire Awakening baru terbuka pada Lv 10. EXP utama dari misi yang sudah ada (hadiah dinaikkan untuk pemain baru di bawah Lv 10). */
+  const PREP = { s_flowers: 320, s_ore: 350, s_herbs: 350, s_slime: 380 }, PREP_OLD = { talk: 150, slime: 250, fire: 350 };
+  const rookie = function () { return !!St.pre && !(St.pre.own && St.pre.own.fire) && St.level < 10; };
+  const gr = S.giveReward; S.giveReward = function (r, d) { if (d && PREP[d.id] && rookie()) r = Object.assign({}, r, { exp: PREP[d.id] }); return gr.call(this, r, d); };
+  const Qs = J.rpg.Quests, qc = Qs.complete; Qs.complete = function (id) { const q = this.get(id); let keep = null; if (q && q.def && PREP_OLD[id] && rookie()) { keep = q.def.exp; q.def.exp = PREP_OLD[id]; } try { return qc.apply(this, arguments); } finally { if (keep != null) q.def.exp = keep; } };
+  K.flevel = {
+    tick: function (q, o) {
+      if (St.level >= 10) return S.addProg(q, 1);
+      const left = [['s_flowers', 'Mira'], ['s_ore', 'Gorm'], ['s_herbs', 'Elna'], ['s_slime', 'Dago']].filter(function (e) { return !S.isDone(e[0]); }).map(function (e) { return e[1]; });
+      o.text = 'Capai Lv 10 (kini Lv ' + St.level + '). ' + (left.length ? 'Ambil misi ❗ dari ' + left.join(', ') + ' di desa Pulau Awal' : 'Lawan monster di sekitar desa');
+    }
+  };
+  mk({ id: 'fire_prep', ch: 0, type: 'main', auto: true, name: 'Bekal Sebelum Kebangkitan', lvl: 1, loc: 'Pulau Awal', desc: 'Api belum mau menjawab. Kumpulkan pengalaman dengan membantu warga hingga Lv 10.', req: ['fire_pro2'], cond: function () { return isNewFire() && St.level < 10 && !S.st.q.fire_00; },
+    obj: [{ k: 'flevel', text: 'Capai Lv 10' }], reward: {}, onDone: function () { toast('Lv 10 tercapai! Fire Awakening terbuka: ikuti penanda ke Pulau Vulkanik.', 'good'); } });
+  mk({ id: 'fire_00', ch: 0, type: 'main', auto: true, name: 'Bara yang Memanggil', lvl: 10, loc: 'Pulau Vulkanik', desc: 'Rasa hangat menarikmu ke timur, ke Pulau Vulkanik.', req: ['fire_pro2'], cond: function () { return isNewFire() && St.level >= 10; },
     obj: [{ k: 'goto', at: 'fs_gate', r: 12, text: 'Ikuti penanda hangat sampai gerbang reruntuhan di Pulau Vulkanik' }], reward: { exp: 60, pass: 'volcano' }, onStart: function () { whisper('Hangat itu... ikuti. Ada yang masih menyala di timur.'); } });
   mk({ id: 'fire_01', ch: 0, type: 'main', auto: true, name: 'The Ancient Sanctuary', lvl: 10, loc: 'Beranda Perapian', desc: 'Tungku-tungku besar sudah dingin, namun masih hangat disentuh.', req: ['fire_00'], cond: isNewFire,
     obj: [act('fs_furnace', 'Periksa tungku utama', { label: 'PERIKSA TUNGKU', act: function () { setf('fs_furnace'); S.bark('SISTEM', 'Tempat ini pernah dijaga seseorang.', 4); toast('Jurnal: "Perapian yang Padam"', 'good'); } })], reward: { exp: 80 } });

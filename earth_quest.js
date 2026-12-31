@@ -34,18 +34,49 @@ J.Fire32.archive.extra.push(
   ['es_cr', 'E-3 · Keseimbangan', 'Keseimbangan bukan diam, tetapi mengalir: air ke tanah, tanah ke akar, akar kembali ke air.']);
 
 /* ---------- boss Tharok ---------- */
-S.BOSSES.tharok = { name: 'THAROK', title: 'GUARDIAN OF EARTH', base: 'golem', hp: 2500, dmg: 26, scale: .95, tint: 0x35e08a, range: 4.5, kit: [['slam'], ['slam'], ['slam']], phases: [.66, .33], bar: 0x35e08a, exp: 0, gold: [0, 0], custom: true,
+S.BOSSES.tharok = { name: 'THAROK', title: 'GUARDIAN OF EARTH', base: 'golem', hp: 4600, dmg: 58, guard: .14, scale: .95, tint: 0x35e08a, range: 4.5, kit: [['slam'], ['slam'], ['slam']], phases: [.66, .33], bar: 0x35e08a, exp: 0, gold: [0, 0], custom: true,
   build: () => { const g = EM.tharok(); return { group: g, mats: g.userData.mats, parts: {} }; } };
 const bl0 = S.bossLine; S.bossLine = function (id) { if (id === 'tharok') return; return bl0 && bl0.apply(this, arguments); };
 const boss = () => S.bossM && S.bossM.bossId === 'tharok' ? S.bossM : null;
 let atk = null, cool = 2, seq = 0, clock = 0, pressure = 4;
 const fx = [];                                   // efek sementara {o, t, life, tick}
 function effect(o, life, tick) { G.scene.add(o); fx.push({ o, t: 0, life, tick }); return o; }
-function pillar(x, z, h, col) { const m = new T.Mesh(geo.cyl, lam(col || 0x70767a)); m.scale.set(.55, h, .55); m.position.set(x, F - h / 2, z); effect(m, 1.3, k => { m.position.y = F - h / 2 + h * Math.min(1, k * 6) - Math.max(0, k - .7) * h * 3; }); }
+/* V2.17.0: efek batu & akar */
+let stoneM = null;
+const stoneMat = () => stoneM || (stoneM = new T.MeshLambertMaterial({ color: 0x84898a, map: EM.stoneTexture(), flatShading: true, emissive: 0x0e0f0e }));
+const rock = (x, y, z, s, seed) => { const o = new T.Mesh(EM.rockGeo(1 + (seed || 0) % 5), stoneMat()); o.position.set(x, y, z); o.scale.setScalar(s); o.rotation.set(seed, seed * 2.3, seed * .7); o.userData.noOccl = true; return o; };
+function debris(x, z, n, spread, size) { const g = new T.Group(), list = [];
+  for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = spread * (.4 + Math.random() * .6), o = rock(x, F + .4, z, size * (.5 + Math.random() * .7), i + 1); g.add(o); list.push({ o, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 5 + Math.random() * 6 }); }
+  effect(g, 1.1, k => { const t = k * 1.1; list.forEach(d => { d.o.position.set(x + d.vx * t, Math.max(F + .15, F + .4 + d.vy * t - 9 * t * t), z + d.vz * t); d.o.rotation.x += .12; }); }); }
+function pillar(x, z, h) { const g = new T.Group(); g.position.set(x, F, z);
+  [[0, 0, .72, h], [.55, .25, .34, h * .55], [-.45, -.35, .28, h * .42]].forEach((a, i) => { const m = new T.Mesh(EM.spikeGeo(1 + i), stoneMat()); m.position.set(a[0], 0, a[1]); m.scale.set(a[2], a[3], a[2]); m.rotation.set(a[1] * .25, i * 2 + x, -a[0] * .25); m.userData.noOccl = true; g.add(m); });
+  g.scale.y = .01; effect(g, 1.4, k => { g.scale.y = Math.max(.01, Math.min(1, k * 7) - Math.max(0, k - .72) * 3.4); });
+  debris(x, z, 4, 3, .18); }
+/* akar besar menyembur dari tanah lalu melengkung mencengkeram */
+let rootM = null;
+const rootMat = () => rootM || (rootM = new T.MeshLambertMaterial({ color: 0x5b4028, vertexColors: true, map: EM.barkTexture(), emissive: 0x100a04 }));
+let graspGeos = null;
+function erupt(x, z, rad) {
+  if (!graspGeos) graspGeos = [3, 11, 29].map(s => EM.rootGeo([[0, -.4, 0], [.3, 1.3, .1], [-.15, 2.5, -.1], [-1.1, 3.1, 0], [-1.7, 2.4, .1]], .42, { seed: s, seg: 14, branches: 3 }));
+  const g = new T.Group(); g.position.set(x, F, z);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + x, m = new T.Mesh(graspGeos[i % 3], rootMat()); m.position.set(Math.cos(a) * rad * .75, 0, Math.sin(a) * rad * .75); m.rotation.y = -a; m.scale.setScalar(.8 + (i % 3) * .18); m.userData.noOccl = true; g.add(m); }
+  g.scale.y = .02; effect(g, 1.9, k => { g.scale.y = Math.max(.02, Math.min(1, k * 6) - Math.max(0, k - .75) * 4); g.rotation.y = Math.sin(k * 9) * .07; });
+  debris(x, z, 8, 4, .2); }
+/* Worldbreaker: retakan tanah + bongkahan terlempar + debu */
+let crackG = null, crackM = null;
+function impact(x, z, rad) {
+  crackM = crackM || new T.MeshBasicMaterial({ color: 0x120c06, transparent: true, opacity: .9, depthWrite: false });
+  const g = new T.Group(); g.position.set(x, F + .07, z); const m = crackM.clone();
+  for (let i = 0; i < 9; i++) { let a = i / 9 * TAU + Math.random() * .4, px = 0, pz = 0;
+    for (let k = 0; k < 4; k++) { const L = rad / 4 * (.8 + Math.random() * .4), s = new T.Mesh(geo.box, m); a += (Math.random() - .5) * .8; s.position.set(px + Math.sin(a) * L / 2, 0, pz + Math.cos(a) * L / 2); s.scale.set(.5 - k * .1, .04, L * 1.08); s.rotation.y = a; px += Math.sin(a) * L; pz += Math.cos(a) * L; g.add(s); } }
+  effect(g, 2.6, k => { m.opacity = .9 * (1 - Math.max(0, k - .6) * 2.5); });
+  debris(x, z, 20, rad * .9, .55);
+  vfx().burst(x, F + .5, z, { n: 40, speed: 9, life: 1.2, s0: 2.2, s1: .3, c0: 0xb8a888, c1: 0x4a4236 }); S.shake(.8, .9); }
 let prison = null;
 function freePrison() { if (!prison) return; prison.cols.forEach(c => { const i = E.map && E.props ? E.props.indexOf(c) : -1; if (i >= 0) E.props.splice(i, 1); }); G.scene.remove(prison.g); S.removeInter('es_prison'); prison = null; }
 function makePrison() { if (prison) return; const g = new T.Group(), p = { x: P.pos.x, z: P.pos.z }, cols = [];
-  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, x = p.x + Math.cos(a) * 2.1, z = p.z + Math.sin(a) * 2.1; const o = add(g, geo.box, lam(0x767c74), x, F + 1.2, z); o.scale.set(1.2, 2.4, 1.2); o.rotation.y = -a; cols.push(E.addCol(x, z, .75)); }
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, x = p.x + Math.cos(a) * 2.1, z = p.z + Math.sin(a) * 2.1; [[.55, .95], [1.55, .8], [2.35, .6]].forEach((q, k) => g.add(rock(x, F + q[0], z, q[1], i * 3 + k + 1))); cols.push(E.addCol(x, z, .75)); }
+  g.position.y = -2.6; const born = effect(new T.Group(), .25, k => { g.position.y = -2.6 * (1 - k); }); void born; debris(p.x, p.z, 8, 4, .25);
   G.scene.add(g); prison = { g, cols, hp: 3, t: 6 };
   S.addInter({ id: 'es_prison', x: p.x, z: p.z, r: 3, realm: 'sanctuary', label: 'HANTAM DINDING BATU', fn: () => { if (!prison) return; prison.hp--; snd(null, 'hit'); if (prison.hp <= 0) { freePrison(); toast('Kurungan batu hancur!'); } else note('Kurungan retak (' + (3 - prison.hp) + '/3).', 2); } });
   note('Stone Prison! Hantam dinding batu 3 kali (atau tunggu runtuh).', 3); }
@@ -53,25 +84,29 @@ const fwd = (o, a, d) => ({ x: o.x + Math.sin(a) * d, z: o.z + Math.cos(a) * d }
 const A = (o, p) => Math.atan2(p.x - o.x, p.z - o.z);
 const circle = (p, r) => ({ t: 'c', x: p.x, z: p.z, r });
 const ATK = E.ATK = {
-  titan: { name: 'Titan Slam', pose: 'slam', wind: 1.4, rec: 1.3, dmg: 1.1, zones: (b, p) => [circle(fwd(b, A(b, p), 3.5), 6)] },
-  fist: { name: 'Seismic Fist', pose: 'fist', wind: 1.2, rec: 1.2, dmg: 1, zones: (b, p) => [{ t: 'b', x: b.x, z: b.z, a: A(b, p), len: 24, w: 1.6 }] },
-  spikes: { name: 'Earth Spikes', pose: 'spikes', wind: 1.0, rec: 1, dmg: .8, waves: 3, zones: (b, p) => [circle(p, 2.2), circle({ x: p.x + 4, z: p.z - 2 }, 1.6), circle({ x: p.x - 4, z: p.z + 2 }, 1.6)] },
-  boulder: { name: 'Boulder Throw', pose: 'throw', wind: 1.5, rec: 1.2, dmg: 1.3, boulder: true, zones: (b, p) => [circle(p, 3)] },
-  grasp: { name: "Nature's Grasp", pose: 'grasp', wind: 1.2, rec: 1, dmg: .6, col: 0x7aff4a, zones: (b, p) => [circle(p, 2.6)], hit: () => { E.root_(2, .1); note('Akar menangkapmu!', 2); } },
-  whirl: { name: 'Root Whirlwind', pose: 'whirl', wind: 1.5, rec: 1.4, dmg: 1.1, col: 0x7aff4a, whirl: true, zones: b => [circle(b, 8)] },
-  prison: { name: 'Stone Prison', pose: 'prison', wind: 1.4, rec: 1.6, dmg: .5, zones: (b, p) => [circle(p, 2.4)], hit: makePrison },
-  roar: { name: 'Ancient Roar', pose: 'roar', wind: 1.8, rec: 1.3, dmg: 1, col: 0x4affa0, zones: b => [circle(b, 10.5)] },
-  breaker: { name: 'Worldbreaker', pose: 'break', wind: 2.0, rec: 2.2, dmg: 1.3, waves: 3, col: 0xffb03a, zones: (b, p, i) => [i === 0 ? circle(b, 7) : { t: 'r', x: b.x, z: b.z, r0: i === 1 ? 7 : 13, r: i === 1 ? 13 : 22 }] }
+  titan: { name: 'Titan Slam', pose: 'slam', wind: 1.1, rec: .9, dmg: 1.1, waves: 2, zones: (b, p, i) => [i ? { t: 'r', x: b.x, z: b.z, r0: 8, r: 14 } : circle(fwd(b, A(b, p), 3.5), 7.5)] },
+  fist: { name: 'Seismic Fist', pose: 'fist', wind: .95, rec: .8, dmg: 1, waves: 2, zones: (b, p, i) => (i ? [-.45, 0, .45] : [0]).map(o => ({ t: 'b', x: b.x, z: b.z, a: A(b, p) + o, len: 28, w: 1.9 })) },
+  spikes: { name: 'Earth Spikes', pose: 'spikes', wind: .95, rec: .7, dmg: .8, waves: 5, zones: (b, p) => [circle(p, 2.5), circle({ x: p.x + 4.5, z: p.z - 2.5 }, 2), circle({ x: p.x - 4.5, z: p.z + 2.5 }, 2)] },
+  boulder: { name: 'Boulder Throw', pose: 'throw', wind: 1.1, rec: .9, dmg: 1.3, boulder: true, waves: 3, zones: (b, p) => [circle(p, 3.4)] },
+  grasp: { name: "Nature's Grasp", pose: 'grasp', wind: 1.1, rec: .7, dmg: .7, col: 0x7aff4a, waves: 2, zones: (b, p) => [circle(p, 3)], hit: () => { E.root_(1.1, .45); note('Akar menangkapmu!', 2); } },
+  whirl: { name: 'Root Whirlwind', pose: 'whirl', wind: 1.2, rec: 1, dmg: 1.15, col: 0x7aff4a, whirl: true, zones: b => [circle(b, 9.5)] },
+  prison: { name: 'Stone Prison', pose: 'prison', wind: 1.3, rec: .9, dmg: .5, zones: (b, p) => [circle(p, 2.6)], hit: makePrison },
+  roar: { name: 'Ancient Roar', pose: 'roar', wind: 1.5, rec: .9, dmg: 1.1, col: 0x4affa0, zones: b => [circle(b, 12)] },
+  breaker: { name: 'Worldbreaker', pose: 'break', wind: 1.7, rec: 1.6, dmg: 1.4, waves: 3, col: 0xffb03a, zones: (b, p, i) => [i === 0 ? circle(b, 8) : { t: 'r', x: b.x, z: b.z, r0: i === 1 ? 8 : 14, r: i === 1 ? 14 : 24 }] }
 };
-const ROT = { 1: ['titan', 'fist', 'spikes', 'boulder'], 2: ['grasp', 'whirl', 'prison', 'roar', 'breaker'] };
+const ROT = { 1: ['titan', 'fist', 'spikes', 'boulder', 'grasp'], 2: ['grasp', 'whirl', 'spikes', 'prison', 'roar', 'fist', 'breaker', 'boulder'] };
 function endAtk() { if (atk && atk.extra) atk.extra.forEach(o => G.scene.remove(o)); atk = null; }
 function mkZones(def, b, i) { return def.zones(b.pos, P.pos, i).map(z => Object.assign({}, z)); }
 function volley(b) { const a = atk, d = a.def, zones = mkZones(d, b, a.wave);
   zones.forEach((z, i) => E.telegraph(z, a.wave ? Math.max(.75, d.wind * .55) : d.wind, () => {
     if (atk !== a || b.dead) return;
     const dmg = b.def.dmg * d.dmg; if (E.hit(z, dmg) && d.hit) d.hit();
-    if (z.t === 'b') { for (let k = 2; k < z.len; k += 3) pillar(z.x + Math.sin(z.a) * k, z.z + Math.cos(z.a) * k, 1.6); }
-    else if (d === ATK.spikes) pillar(z.x, z.z, 3);
+    if (z.t === 'b') { for (let k = 2; k < z.len; k += 3) pillar(z.x + Math.sin(z.a) * k, z.z + Math.cos(z.a) * k, 1.8); }
+    else if (d === ATK.spikes) pillar(z.x, z.z, 3.4);
+    else if (d === ATK.grasp) erupt(z.x, z.z, z.r);
+    else if (d === ATK.breaker && z.t === 'c') impact(z.x, z.z, z.r + 3);
+    else if (d === ATK.breaker) { for (let k = 0; k < 14; k++) { const q = k / 14 * TAU + a.wave, rr = (z.r0 + z.r) / 2; pillar(z.x + Math.cos(q) * rr, z.z + Math.sin(q) * rr, 2.4); } S.shake(.5, .6); }
+    else if (d === ATK.titan || d === ATK.boulder) { if (z.t === 'c') { debris(z.x, z.z, 12, z.r, .42); vfx().ringWave(z.x, z.z, 1, Math.min(22, z.r), 0xc9a468, .7); } else for (let k = 0; k < 12; k++) { const q = k / 12 * TAU, rr = (z.r0 + z.r) / 2; debris(z.x + Math.cos(q) * rr, z.z + Math.sin(q) * rr, 1, 1.5, .4); } }
     else vfx().ringWave(z.x, z.z, 1, Math.min(22, z.r), d.col || 0xc9a468, .7);
     if (i === 0) { vfx().burst(z.x, F + .6, z.z, { n: 18, speed: 5, life: .8, s0: .9, s1: .05, c0: 0xa89878, c1: 0x5a5040 }); S.shake(.2, .4); snd(null, 'boom');
       if (++a.wave < (d.waves || 1)) volley(b); else { a.done = true; a.t = 0; } }
@@ -80,8 +115,11 @@ function volley(b) { const a = atk, d = a.def, zones = mkZones(d, b, a.wave);
 function startAtk(name, b) {
   const d = ATK[name]; atk = { name, def: d, wave: 0, t: 0, done: false, extra: [] }; b.heading = A(b.pos, P.pos); E.last = name;
   note(d.name + '!', 1.6); snd(name === 'roar' ? 'vo_hum' : null, name === 'roar' ? 'roar' : null);
-  if (d.boulder) { const r = new T.Mesh(geo.oct, lam(0x767c74)); r.scale.setScalar(1.3); const from = { x: b.pos.x, z: b.pos.z }, to = { x: P.pos.x, z: P.pos.z }; effect(r, d.wind, k => { r.position.set(from.x + (to.x - from.x) * k * k, F + 6 + Math.sin(k * Math.PI) * 4 - k * k * 5.6, from.z + (to.z - from.z) * k * k); r.rotation.x += .1; }); }
-  if (d.whirl) { const g = new T.Group(); g.position.set(b.pos.x, F + .8, b.pos.z); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, o = add(g, geo.cyl, lam(0x4a6a2a, 0x0a1a06), Math.cos(a) * 4.5, 0, Math.sin(a) * 4.5); o.scale.set(.25, 6, .25); o.rotation.z = Math.PI / 2; o.rotation.y = -a; } effect(g, d.wind + .6, () => { g.rotation.y += .22; }); atk.extra.push(g); }
+  if (d.boulder) { const r = rock(0, 0, 0, 1.5, 2); const from = { x: b.pos.x, z: b.pos.z }, to = { x: P.pos.x, z: P.pos.z }; effect(r, d.wind, k => { r.position.set(from.x + (to.x - from.x) * k * k, F + 6 + Math.sin(k * Math.PI) * 4 - k * k * 5.6, from.z + (to.z - from.z) * k * k); r.rotation.x += .1; }); }
+  if (d.whirl) { const g = new T.Group(); g.position.set(b.pos.x, F + .7, b.pos.z);
+    const arm = E.whirlGeo || (E.whirlGeo = EM.rootGeo([[1.2, 0, 0], [3.6, .5, 1.4], [6, -.1, 2.1], [8, .4, 1.5], [9.4, 0, -.2]], .6, { seed: 7, seg: 22, branches: 4 }));
+    for (let i = 0; i < 5; i++) { const o = new T.Mesh(arm, rootMat()); o.rotation.y = i / 5 * TAU; o.userData.noOccl = true; g.add(o); }
+    let spin = .05; effect(g, d.wind + .9, k => { spin = Math.min(.28, spin + .004); g.rotation.y += spin; g.scale.setScalar(Math.min(1, .25 + k * 3)); g.children.forEach((o, i) => { o.rotation.x = Math.sin(k * 30 + i) * .08; }); }); atk.extra.push(g); }
   volley(b);
 }
 E.startAtk = n => { const b = boss(); if (b) { endAtk(); E.clearTele(); startAtk(n, b); } };
@@ -102,7 +140,7 @@ const balObj = [1, 2, 3].map(i => { const p = at('bal' + i); add(hearts, geo.cyl
   const orb = add(hearts, geo.oct, glow(0x55d8ff, .9), p.x, F + 1.7, p.z - .9); orb.scale.setScalar(.6); return orb; });
 const p3 = () => S.isActive('earth_07') && fl('es_p3') && !fl('es_hearts') && inside3();
 const inside3 = () => E.inside() && E.rowOf() >= 70;
-let lifeStep = 0, lifeMiss = 0, bal = [1, 3, 1];
+let lifeStep = 0, lifeMiss = 0, bal = [1, 3, 3];
 function heartDone(flag, text) { setf(flag); snd('li_charge'); note(text, 4); const p = at(HR.find(h => h[1] === flag)[0]); vfx().ringWave(p.x, p.z, 1, 9, 0x35e08a, 1); if (fl('es_hl') && fl('es_hn') && fl('es_hb')) { setf('es_hearts'); } }
 const act = (id, site, label, on, fn) => { const p = at(site); S.addInter({ id, x: p.x, z: p.z, r: 2.4, realm: 'sanctuary', label, on: () => p3() && on(), fn }); };
 LIFE.forEach((l, i) => act('es_' + l[0], l[0], 'AKTIFKAN KRISTAL ' + l[1], () => !fl('es_hl') && lifeStep <= i, () => {
@@ -113,7 +151,7 @@ LIFE.forEach((l, i) => act('es_' + l[0], l[0], 'AKTIFKAN KRISTAL ' + l[1], () =>
   setf('es_water'); snd('li_charge'); note('Air Kehidupan terambil. Siramkan ke Heartroot of Nature (timur).', 5); }));
 act('es_hrn', 'hr_nature', 'SIRAM JALUR AKAR', () => !fl('es_hn') && fl('es_water'), () => heartDone('es_hn', 'Jalur akar terbuka. Heartroot of Nature menyala.'));
 [1, 2, 3].forEach(i => act('es_bal' + i, 'bal' + i, 'ATUR PILAR ENERGI', () => !fl('es_hb'), () => {
-  bal[i - 1] = bal[i - 1] % 3 + 1; snd(null, 'hit'); if (bal.every(v => v === 2)) heartDone('es_hb', 'Ketiga pilar seimbang. Heartroot of Balance menyala.'); else note('Pilar ' + i + ': level ' + bal[i - 1] + ' · samakan ketiganya di cincin emas (level 2).', 3); }));
+  bal[i - 1] = bal[i - 1] % 3 + 1; bal[i % 3] = bal[i % 3] % 3 + 1; snd(null, 'hit'); if (bal.every(v => v === 2)) heartDone('es_hb', 'Ketiga pilar seimbang. Heartroot of Balance menyala.'); else note('Pilar ' + i + ': level ' + bal[i - 1] + ' · pilar berikutnya ikut naik. Samakan ketiganya di cincin emas (level 2).', 3); }));
 
 /* boss: tahap 3 tidak bisa dilukai; HP tidak boleh habis sebelum Heartroots */
 const hu0 = C.Monsters.hurt; C.Monsters.hurt = function (m, d) {
@@ -130,7 +168,7 @@ const bp0 = S.bossPhase; S.bossPhase = function (m, ph) { const r = bp0 && bp0.a
     else { startP3(m); }
     snd('vo_rift', 'roar'); }
   return r; };
-function startP3(m) { setf('es_p3'); lifeStep = 0; bal = [1, 3, 1]; pressure = 5; m.status = {}; S.bark('THAROK', 'Aku... tidak bisa menghentikannya sendiri. Akar-akarnya mengamuk!', 5); note('FASE 3 · The Final Balance. Tharok tidak bisa dilukai: nyalakan tiga Heartroot.', 7); }
+function startP3(m) { setf('es_p3'); lifeStep = 0; bal = [1, 3, 3]; pressure = 5; m.status = {}; S.bark('THAROK', 'Aku... tidak bisa menghentikannya sendiri. Akar-akarnya mengamuk!', 5); note('FASE 3 · The Final Balance. Tharok tidak bisa dilukai: nyalakan tiga Heartroot.', 7); }
 
 function spawnTharok() {
   const p = at('es_boss'), m = S.spawnBoss('tharok', p, 'earth34', { lv: 14 }); m.radius = 2.2; m.heading = 0; m.sb.t = 999; atk = null; cool = 2.5; seq = 0;
@@ -140,7 +178,12 @@ function spawnTharok() {
 function removeTharok() { const m = boss(); if (m) S.removeBoss(m); endAtk(); E.clearTele(); freePrison(); }
 E.onDeath = () => { removeTharok(); lifeStep = 0; setf('es_water', false); };
 
-const an0 = S.animate; S.animate = function (m) { if (m.bossId === 'tharok') { const d = atk && atk.def; EM.poseTharok(m.group.children[0] && m.group.userData.pieces ? m.group : m.group, clock, m.moving ? 'walk' : (atk && !atk.done ? d.pose : 'idle'), atk ? Math.min(1, atk.t / d.wind) : 0); return; } return an0.apply(this, arguments); };
+const an0 = S.animate; S.animate = function (m) {
+  if (m.bossId !== 'tharok') return an0.apply(this, arguments);
+  const d = atk && atk.def, g = m.group;
+  EM.poseTharok(g, clock, m.moving ? 'walk' : (atk && !atk.done ? d.pose : 'idle'), atk ? Math.min(1, atk.t / d.wind) : 0, m.flash > 0);
+  if (g.userData.stepped) { S.shake(.13, .22); vfx().burst(m.pos.x, F + .3, m.pos.z, { n: 9, speed: 3.5, life: .6, s0: .9, s1: .1, c0: 0xb8a888, c1: 0x6a6050 }); snd(null, 'hit'); }
+};
 
 function fight(dt) {
   const m = boss(); const wantBoss = (S.isActive('earth_06') || (S.isActive('earth_07') && !fl('es_hearts'))) && inside3() && S.st.cuts.tharok_meet;
@@ -152,14 +195,15 @@ function fight(dt) {
   if (S.busy() || m.riseT > 0) return;
   if (m.sb.phase >= 3) {   // tekanan ringan selama Heartroots
     m.heading = A(m.pos, P.pos); pressure -= dt;
-    if (pressure <= 0) { pressure = 4.5; const z = circle(P.pos, 2); E.telegraph(z, 1.3, () => { if (!boss()) return; E.hit(z, m.def.dmg * .5); pillar(z.x, z.z, 2.6, 0x5b4028); }, 0x7aff4a); }
+    if (pressure <= 0) { pressure = 2.8; [circle(P.pos, 2.2), circle({ x: P.pos.x + Math.sin(clock * 2.3) * 4.5, z: P.pos.z + Math.cos(clock * 2.3) * 4.5 }, 2.2)].forEach(z => E.telegraph(z, 1.25, () => { if (!boss()) return; if (E.hit(z, m.def.dmg * .6) && fl('es_water') && !fl('es_hn')) { setf('es_water', false); note('Air Kehidupan tumpah! Ambil lagi dari sumber jernih.', 4); } pillar(z.x, z.z, 2.6, 0x5b4028); }, 0x7aff4a)); }
     return;
   }
   const dx = P.pos.x - m.pos.x, dz = P.pos.z - m.pos.z, d = hyp(dx, dz);
-  if (atk) { atk.t += dt; if (atk.done && atk.t > atk.def.rec) { endAtk(); cool = m.sb.phase === 2 ? .9 : 1.3; } return; }
+  if (atk) { atk.t += dt; if (atk.done && atk.t > atk.def.rec) { endAtk(); cool = m.sb.phase === 2 ? .25 : .4; } return; }
   m.heading = Math.atan2(dx, dz);
   cool -= dt;
-  if (d > 7 && cool > .2) { const v = 2.2 * dt, nx = m.pos.x + dx / d * v, nz = m.pos.z + dz / d * v, c = M.cell(nx, nz); if (!E.solid(c[0], c[1])) { m.pos.x = nx; m.pos.z = nz; m.moving = true; } }
+  if (m.sb.phase <= 2) { pressure -= dt; if (pressure <= 0) { pressure = m.sb.phase === 2 ? 2.6 : 4.2; const z = circle(P.pos, 2.4); E.telegraph(z, 1.15, () => { if (!boss()) return; E.hit(z, m.def.dmg * .6); pillar(z.x, z.z, 2.8); }, 0xc9a468); } }
+  if (d > 7 && cool > .1) { const v = 3.1 * dt, nx = m.pos.x + dx / d * v, nz = m.pos.z + dz / d * v, c = M.cell(nx, nz); if (!E.solid(c[0], c[1])) { m.pos.x = nx; m.pos.z = nz; m.moving = true; } }
   if (cool <= 0) { const L = ROT[m.sb.phase] || ROT[1]; startAtk(L[seq++ % L.length], m); }
 }
 

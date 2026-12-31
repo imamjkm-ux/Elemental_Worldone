@@ -471,7 +471,7 @@
     g.userData.crest = crest;
     const rune = mesh('torus', glow(YEL, 0.5), 8.5, 8.5, 8.5, 0, 0.9, 5, g); rune.rotation.x = Math.PI / 2; rune.scale.z = 0.05; const rune2 = mesh('torus', blueg, 6, 6, 6, 0, 0.95, 5, g); rune2.rotation.x = Math.PI / 2; rune2.scale.z = 0.05;
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; mesh('box', glow(YEL, 0.6), 0.25, 0.05, 1.8, Math.cos(a) * 3.6, 0.98, 5 + Math.sin(a) * 3.6, g).rotation.y = -a; }
-    const brazier = function (x) { mesh('cyl', gold, 0.9, 1.6, 0.9, x, 0.8, 7, g); mesh('cone', glow(0x9ac8ff, 0.85), 0.9, 2.2, 0.9, x, 2.4, 7, g); const l = new T.PointLight(0x9ac8ff, 1.1, 22); l.position.set(x, 3.2, 7); g.add(l); };
+    const brazier = function (x) { mesh('cyl', gold, 0.9, 1.6, 0.9, x, 0.8, 7, g); const zf = mesh('cone', glow(0x9ac8ff, 0.85), 0.9, 2.2, 0.9, x, 2.4, 7, g); if (window.JKM.Flame) window.JKM.Flame.apply(zf, { tint: 0x9ac8ff, embers: false }); const l = new T.PointLight(0x9ac8ff, 1.1, 22); l.position.set(x, 3.2, 7); g.add(l); };
     brazier(-6.2); brazier(6.2);
     Z.throneG = g; Z.throneRune = [rune, rune2];
   }

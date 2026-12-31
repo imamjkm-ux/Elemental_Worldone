@@ -24,8 +24,8 @@ E.section = () => { const r = E.rowOf(); const s = M.sections.find(s => r >= s.r
 const EXT = E.ext, spos = S.sitePos;
 S.sitePos = function (id) {
   if (M.pt[id]) { const p = M.pos(M.pt[id][0], M.pt[id][1]); return { id, name: 'The Forgotten Sanctuary', x: p.x, z: p.z, y: M.FLOOR, realm: 'sanctuary' }; }
-  if (id === 'es_door') return { id, name: 'Kuil Terlupakan', x: EXT.x + 12, z: EXT.z, y: G.heightAt(EXT.x + 12, EXT.z), realm: null };
-  if (id === 'es_trail') return { id, name: 'Jejak Bisikan', x: EXT.x + 34, z: EXT.z + 2, y: G.heightAt(EXT.x + 34, EXT.z + 2), realm: null };
+  if (id === 'es_door') return { id, name: 'Kuil Terlupakan', x: EXT.x + 22, z: EXT.z, y: G.heightAt(EXT.x + 22, EXT.z), realm: null };
+  if (id === 'es_trail') return { id, name: 'Jejak Bisikan', x: EXT.x + 40, z: EXT.z + 2, y: G.heightAt(EXT.x + 40, EXT.z + 2), realm: null };
   return spos.apply(this, arguments);
 };
 
@@ -79,13 +79,16 @@ P.resolveCollisions = function (game) {
 };
 
 /* V2.16.1: badan kuil di Pulau Hutan padat (kotak penuh, termasuk sisi pintu) - tidak bisa ditembus */
-const TEMPLE_HALF = 8.75;
+const TEMPLE_HALF = 15, PORCH = 17.6, PORCH_W = 7.6, PILLARS = [[20, -4.6], [20, 4.6], [20, -10], [20, 10]];
 const templeUp = () => !fl('es_collapse') && !fl('earth_done');
 function solidTemple(p) {
   if (!templeUp()) return;
-  const m = TEMPLE_HALF + PR, dx = p.x - EXT.x, dz = p.z - EXT.z;
-  if (Math.abs(dx) >= m || Math.abs(dz) >= m) return;
-  if (Math.abs(dx) >= Math.abs(dz)) p.x = EXT.x + (dx < 0 ? -m : m); else p.z = EXT.z + (dz < 0 ? -m : m);
+  const m = TEMPLE_HALF + PR; let dx = p.x - EXT.x, dz = p.z - EXT.z;
+  if (Math.abs(dx) < m && Math.abs(dz) < m) { if (Math.abs(dx) >= Math.abs(dz)) p.x = EXT.x + (dx < 0 ? -m : m); else p.z = EXT.z + (dz < 0 ? -m : m); }
+  /* serambi gerbang + pilar */
+  dx = p.x - EXT.x; dz = p.z - EXT.z; const px = PORCH + PR, pz = PORCH_W + PR;
+  if (dx > 0 && dx < px && Math.abs(dz) < pz) { if (px - dx <= pz - Math.abs(dz)) p.x = EXT.x + px; else p.z = EXT.z + (dz < 0 ? -pz : pz); }
+  PILLARS.forEach(q => { const ax = p.x - EXT.x - q[0], az = p.z - EXT.z - q[1], d = hyp(ax, az), r = 1.4 + PR; if (d < r) { p.x = EXT.x + q[0] + ax / (d || 1) * r; p.z = EXT.z + q[1] + az / (d || 1) * r; } });
 }
 /* pintu kuil: tombol MASUK KUIL atau berjalan menabrak pintu */
 E.tryDoor = function () {
@@ -98,7 +101,7 @@ let doorCd = 0;
 function doorBump(dt) {
   if (doorCd > 0) { doorCd -= dt; return; }
   const dx = P.pos.x - EXT.x, dz = P.pos.z - EXT.z;
-  if (dx > 8.6 && dx < 10.1 && Math.abs(dz) < 1.7 && P.speed > 0 && Math.sin(P.heading) < -.6 && !C.UI.modal) { doorCd = 5; E.tryDoor(); }
+  if (dx > 17.4 && dx < 19 && Math.abs(dz) < 3 && P.speed > 0 && Math.sin(P.heading) < -.6 && !C.UI.modal) { doorCd = 5; E.tryDoor(); }
 }
 
 /* ---------- membangun ruang dalam ---------- */
@@ -117,20 +120,70 @@ E.box = box;
 const stoneTex = EM.stoneTexture();
 const wallMat = c => new T.MeshLambertMaterial({ color: c, map: stoneTex, flatShading: true });
 const SEC_STYLE = { hall: [0x8b908c, 3.6], broken: [0x7d827f, 3.2], roots: [0x7f8a70, 3.2], seals: [0x9a9684, 3.4], lab1: [0x6f8a5a, 3.3], lab2: [0x9a8f7c, 3.3], lab3: [0x6c8c92, 3.3], heart: [0x8a918c, 16] };
+/* jarak sel dinding ke lantai terdekat: 1 = dinding bermain, 2 = dinding tengah, 3 = tembok luar tinggi */
+function ringOf(c, r) { for (let d = 1; d <= 2; d++) for (let a = -d; a <= d; a++) for (let b = -d; b <= d; b++) if (M.at(c + a, r + b) !== '#') return d; return 3; }
+const CEIL = 15.5, CEIL_H = 19;
+/* selubung kuil: tembok keliling, atap batu (bukaan hanya di Ruang Inti), pilar tinggi, lumut, akar gantung, obor */
+function enclosure() {
+  const F = M.FLOOR, dm = new T.Object3D(), x0 = M.pos(0, 0).x - 2, x1 = M.pos(M.W - 1, 0).x + 2, zS = M.pos(0, 0).z + 2, zN = M.pos(0, M.H - 1).z - 2, zH = M.pos(0, 70).z + 2;
+  const tex = (rx, ry) => { const t = stoneTex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); return t; };
+  const em = (c, rx, ry) => new T.MeshLambertMaterial({ color: c, map: tex(rx, ry), flatShading: true, emissive: 0x171d18, side: T.DoubleSide });
+  const shell = E.shell = new T.Group(); root.add(shell);
+  const wm = em(0x626a63, 16, 4), wide = x1 - x0, len = zS - zN, cz = (zS + zN) / 2;
+  [[x0 - 1, cz, 2, len + 4], [x1 + 1, cz, 2, len + 4], [M.CX, zS + 1, wide + 4, 2], [M.CX, zN - 1, wide + 4, 2]].forEach((w, i) => { const g = new T.BoxGeometry(w[2], 30, w[3]); add(shell, g, i < 2 ? em(0x626a63, 50, 4) : wm, w[0], F + 7, w[1]); });
+  /* dasar kuil: tidak ada celah ke langit dari jurang */
+  { const o = add(shell, new T.PlaneGeometry(wide + 6, len + 6), new T.MeshBasicMaterial({ color: 0x060a08 }), M.CX, F - 7.5, cz); o.rotation.x = -Math.PI / 2; }
+  /* atap rendah: lorong-lorong (z di selatan Ruang Inti) */
+  const flat = (w, l, x, y, z) => { const o = add(shell, new T.PlaneGeometry(w, l), em(0x4e544f, w / 8, l / 8), x, y, z); o.rotation.x = Math.PI / 2; return o; };
+  flat(wide, zS - zH, M.CX, F + CEIL, (zS + zH) / 2);
+  add(shell, new T.BoxGeometry(wide, CEIL_H - CEIL + 1, 1), wm, M.CX, F + (CEIL + CEIL_H) / 2, zH);
+  /* atap Ruang Inti dengan satu bukaan bundar di atas pohon: langit hanya terlihat dari sini */
+  const hl = zH - zN, hz = (zH + zN) / 2, sh = new T.Shape(); sh.moveTo(-wide / 2, -hl / 2); sh.lineTo(wide / 2, -hl / 2); sh.lineTo(wide / 2, hl / 2); sh.lineTo(-wide / 2, hl / 2); sh.lineTo(-wide / 2, -hl / 2);
+  const tr = S.sitePos('es_center'), OR = 17, hole = new T.Path(); hole.absarc(0, tr.z - 6 - hz, OR, 0, TAU, true); sh.holes.push(hole);
+  const hm = em(0x4e544f, 1 / 8, 1 / 8), roof = add(shell, new T.ShapeGeometry(sh, 32), hm, M.CX, F + CEIL_H, hz); roof.rotation.x = Math.PI / 2;
+  const rim = add(shell, new T.CylinderGeometry(OR, OR, 3, 32, 1, true), em(0x6f7a6c, 20, 1), M.CX, F + CEIL_H + 1.4, tr.z - 6); void rim;
+  for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, x = M.CX + Math.cos(a) * OR, z = tr.z - 6 + Math.sin(a) * OR, L = 2 + rnd2(i) * 5;
+    rootLine(shell, [[x, F + CEIL_H + .5, z], [x * 1 - Math.cos(a) * 1.2, F + CEIL_H - 1, z - Math.sin(a) * 1.2], [x - Math.cos(a) * 1.5, F + CEIL_H - L, z - Math.sin(a) * 1.5]], .24, i % 3 ? 0x4a6a2a : 0x5b4028, { seg: 8, branches: 1 }); }
+  /* pilar batu dari dinding sampai atap */
+  const cols = [];
+  for (let r = 1; r < M.H - 1; r++) for (let c = 0; c < M.W; c++) { if (M.at(c, r) !== '#' || (r * 5 + c) % 4) continue; const e = M.at(c + 1, r) !== '#', w = M.at(c - 1, r) !== '#'; if (e || w) { const q = M.pos(c, r); cols.push([q.x + (e ? 1.2 : -1.2), q.z, r >= 70 ? CEIL_H : CEIL]); } }
+  const pm = em(0x8a918a, 1, 6), shaft = new T.InstancedMesh(new T.CylinderGeometry(.72, .86, 1, 8), pm, cols.length), cap = new T.InstancedMesh(boxG, em(0x7c837c, 1, 1), cols.length * 2);
+  cols.forEach((p, i) => { dm.rotation.set(0, 0, 0); dm.position.set(p[0], F + p[2] / 2, p[1]); dm.scale.set(1, p[2], 1); dm.updateMatrix(); shaft.setMatrixAt(i, dm.matrix);
+    dm.scale.set(2.1, .8, 2.1); dm.position.y = F + 4.7; dm.updateMatrix(); cap.setMatrixAt(i * 2, dm.matrix); dm.position.y = F + p[2] - .4; dm.updateMatrix(); cap.setMatrixAt(i * 2 + 1, dm.matrix); });
+  shaft.frustumCulled = cap.frustumCulled = false; shell.add(shaft, cap);
+  /* lumut, retakan, akar menjuntai, obor di dinding samping */
+  const moss = [], vines = []; let n = 0;
+  for (let r = 1; r < 69; r++) for (let c = 1; c < M.W - 1; c++) { if (M.at(c, r) !== '#') continue; const e = M.at(c + 1, r) === '.', w = M.at(c - 1, r) === '.'; if (!e && !w) continue; const q = M.pos(c, r), s = e ? 1 : -1; n++;
+    if (n % 3 === 0) moss.push([q.x + s * 2.04, q.z + (rnd2(n) - .5) * 2, .6 + rnd2(n + 2) * 1.6]);
+    if (n % 7 === 0) vines.push([q.x + s * 2.1, q.z, s]);
+    if (n % 9 === 4) { add(shell, boxG, lam(0x4b5052), q.x + s * 2.15, F + 2.5, q.z).scale.set(.35, .25, .35); if (J.Flame) { const t = new T.Mesh(new T.ConeGeometry(.24, .7, 6), lam(0xff8a14)); t.position.set(q.x + s * 2.3, F + 2.95, q.z); t.userData.noOccl = true; shell.add(t); J.Flame.apply(t, { embers: false }); } } }
+  const mm = new T.InstancedMesh(boxG, lam(0x4a7a36, 0x0a1606), moss.length);
+  moss.forEach((a, i) => { dm.rotation.set(0, 0, 0); dm.position.set(a[0], F + 4.4 - a[2] / 2, a[1]); dm.scale.set(.1, a[2], 1 + rnd2(i + 5)); dm.updateMatrix(); mm.setMatrixAt(i, dm.matrix); }); mm.frustumCulled = false; shell.add(mm);
+  vines.forEach((a, i) => rootLine(shell, [[a[0], F + 5, a[1] - .6], [a[0] + a[2] * .15, F + 3.2, a[1]], [a[0] + a[2] * .1, F + 1.4 + rnd2(i), a[1] + .5], [a[0] + a[2] * .3, F + .1, a[1] + 1]], .14, i % 2 ? 0x4a6a2a : 0x5b4028, { seg: 9, branches: 2 }));
+}
+const rnd2 = i => { const v = Math.sin(i * 91.7 + 4.1) * 43758.5453; return v - Math.floor(v); };
+/* kamera tidak boleh menembus dinding/atap kuil */
+(J.CamBlock = J.CamBlock || []).push((x, y, z) => { if (!inside()) return false; const c = M.cell(x, z), r = c[1];
+  if (c[0] < 0 || c[0] >= M.W || r < 0 || r >= M.H) return true;
+  if (y > M.FLOOR + (r >= 70 ? CEIL_H : CEIL) - .6) return r < 70;
+  if (M.at(c[0], r) !== '#') return false; const d = ringOf(c[0], r); return y < M.FLOOR + (r >= 70 ? 17 : d === 1 ? 4.7 : d === 2 ? 7.3 : 14); });
 function build() {
   const dummy = new T.Object3D();
   M.sections.forEach(sec => {
-    const walls = [], floors = [];
+    const walls = [], floors = [], mid = [], deep = [];
     for (let r = sec.r[0]; r <= sec.r[1]; r++) for (let c = 0; c < M.W; c++) {
       const ch = M.at(c, r);
-      if (ch === '#') { let near = false; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (M.at(c + a, r + b) !== '#') near = true; if (near) walls.push([c, r]); }
+      if (ch === '#') { const d = ringOf(c, r); (d === 1 ? walls : d === 2 ? mid : deep).push([c, r]); }
       else if (ch !== '~' && ch !== 'w' && ch !== 'm' && ch !== 'c') floors.push([c, r]);
     }
     const st = SEC_STYLE[sec.id];
     const inst = (list, mat, sx, sy, sz, y, jit) => { if (!list.length) return; const im = new T.InstancedMesh(boxG, mat, list.length);
-      list.forEach((a, i) => { const q = M.pos(a[0], a[1]), h = sy + (jit ? ((a[0] * 7 + a[1] * 13) % 5) * jit : 0); dummy.position.set(q.x, y == null ? M.FLOOR + h / 2 : y, q.z); dummy.scale.set(sx, h, sz); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); });
+      list.forEach((a, i) => { const q = M.pos(a[0], a[1]), h = sy + (jit ? ((a[0] * 7 + a[1] * 13) % 5) * jit : 0); const dn = y == null ? 7 : 0; dummy.position.set(q.x, y == null ? M.FLOOR + (h - dn) / 2 : y, q.z); dummy.scale.set(sx, h + dn, sz); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); });
       im.frustumCulled = false; im.userData.sec = sec.id; root.add(im); return im; };
-    inst(walls, wallMat(st[0]), 4, st[1], 4, null, sec.id === 'heart' ? .8 : .18);
+    const hv = sec.id === 'heart';
+    inst(walls, wallMat(st[0]), 4, hv ? st[1] : 4.4, 4, null, hv ? .8 : .12);
+    inst(mid, wallMat(st[0]), 4.02, hv ? 17 : 7, 4.02, null, .3);
+    inst(deep, wallMat(0x6d726d), 4.02, hv ? 19 : 13.5, 4.02, null, .3);
     inst(floors, wallMat(sec.id === 'lab1' ? 0x4d5a3c : sec.id === 'lab3' ? 0x45615c : sec.id === 'heart' ? 0x5c6a52 : 0x5a5f58), 4, 1, 4, M.FLOOR - .5);
     /* sel dinamis */
     for (let r = sec.r[0]; r <= sec.r[1]; r++) for (let c = 0; c < M.W; c++) {
@@ -138,7 +191,7 @@ function build() {
       if (ch === 'A' || ch === 'B' || ch === 'C' || ch === 'D') { box(g, lam(0x6a6f6a, 0x0a1a10), 0, 1.8, 0, 4, 3.6, 1.2); add(g, torG, glow(0x35e08a, .9), 0, 2.1, .68).scale.setScalar(.8); add(g, octG, glow(0x35e08a, .9), 0, 2.1, .68).scale.set(.3, .5, .1); }
       else if (ch === 'r' || ch === 'p' || ch === 'q' || ch === 's' || ch === 't') {
         const dead = ch === 'r', m1 = lam(dead ? 0x8a6a48 : 0x4a6a2a, dead ? 0x140a04 : 0x0a1a06);
-        for (let i = 0; i < 5; i++) { const o = add(g, cylG, m1, -1.6 + i * .8, 1.4, ((i % 2) - .5) * 1.1); o.scale.set(.24, 3, .24); o.rotation.z = (i - 2) * .16 + (i % 2 ? .3 : -.3); }
+        for (let i = 0; i < 5; i++) { const x = -1.6 + i * .8, k = ((i % 2) - .5) * 1.1, lean = (i % 2 ? -1 : 1) * .5; rootLine(g, [[x, -.2, k], [x + lean, 1, -k * .4], [x - lean * .6, 2.2, k * .3], [x + lean * .9, 3.5, -k * .2]], .27, dead ? 0x8a6a48 : 0x4a5a28, { seed: i * 7 + c + r, seg: 9, branches: 2 }); } void m1;
         if (!dead) for (let i = 0; i < 4; i++) add(g, octG, lam(0x6fcf4a, 0x17401a), -1.4 + i * .95, 2.2 + (i % 2) * .5, .5).scale.set(.32, .14, .32); }
       else if (ch === 'u' || ch === 'v' || ch === 'k') { box(g, lam(ch === 'k' ? 0xb09a60 : 0x8a7f6c), 0, 1.6, 0, 3.9, 3.2, 3.9); box(g, lam(0x4a7a3a), 0, 3.25, 0, 3.6, .14, 3.6); }
       else if (ch === 'c') { box(g, lam(0xb09a78), 0, -.35, 0, 3.7, .7, 3.7); box(g, lam(0x3a302a), 0, .02, 0, .16, .02, 3.2).rotation.y = .7; root.add(g); crumble[c + ',' + r] = { t: 0, mesh: g, c, r }; continue; }
@@ -156,13 +209,16 @@ function build() {
   mkPlat(12.25, 13.75, 59, 3, 8, 4);           // lab3 kanan
   mkPlat(8.35, 13.65, 63, 3.4, 10, 0);         // lab3 penyeberangan
   decor();
+  enclosure();
 }
 const PLATFORM = plat;
 
 /* ---------- dekorasi per bagian ---------- */
 function tree(p, x, z, s) { add(p, cylG, lam(0x4a3522), x, M.FLOOR + 3 * s, z).scale.set(1.3 * s, 6 * s, 1.3 * s);
   for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, o = add(p, sphG, lam(i % 2 ? 0x2f7a35 : 0x3f9440, 0x07180a), x + Math.cos(a) * 2.6 * s, M.FLOOR + 6.4 * s + (i % 3) * s, z + Math.sin(a) * 2 * s); o.scale.set(2.4 * s, 1.5 * s, 2.4 * s); } }
-function rootLine(p, pts, r, col) { const cv = new T.CatmullRomCurve3(pts.map(a => new T.Vector3(a[0], a[1], a[2]))); const o = new T.Mesh(new T.TubeGeometry(cv, 14, r, 5, false), lam(col || 0x5b4028)); o.userData.noOccl = true; p.add(o); return o; }
+const rootMats = {};
+function rootMat(col) { return rootMats[col] || (rootMats[col] = new T.MeshLambertMaterial({ color: col, vertexColors: true, map: EM.barkTexture(), emissive: 0x0c0703 })); }
+function rootLine(p, pts, r, col, o) { const m = new T.Mesh(EM.rootGeo(pts, r, o), rootMat(col || 0x5b4028)); m.userData.noOccl = true; p.add(m); return m; }
 E.rootLine = rootLine;
 function decor() {
   const F = M.FLOOR, W = (id) => { const p = S.sitePos(id); return p; };
@@ -190,24 +246,54 @@ function decor() {
 
 /* ---------- eksterior: piramida tua di Pulau Hutan ---------- */
 const ext = E.exterior = new T.Group(), ruin = new T.Group();
+/* V2.17.0: kuil kuno besar - fondasi, piramida bertingkat, gerbang agung berpilar, lambang Guardian, lumut & akar */
 function buildExterior() {
   const h = G.heightAt(EXT.x, EXT.z), x = EXT.x, z = EXT.z;
   G.scene.add(ext); G.scene.add(ruin);
-  const brick = stoneTex.clone(); brick.needsUpdate = true; brick.wrapS = brick.wrapT = T.RepeatWrapping; brick.repeat.set(5, 3);
-  const bm = new T.MeshLambertMaterial({ color: 0x6a6f70, map: brick, flatShading: true });
-  for (let i = 0; i < 5; i++) { const s = 8.6 - i * 1.55; add(ext, new T.CylinderGeometry((s - 1.35) * 1.414, s * 1.414, 2, 4, 1), bm, x, h + 1 + i * 2, z).rotation.y = Math.PI / 4; add(ext, boxG, lam(0x3f6b33), x, h + 2.02 + i * 2, z + (i % 2 ? 1 : -1)).scale.set((s - 1.5) * 1.6, .1, .7); }
-  /* pintu (menghadap timur) + lambang */
-  box(ext, lam(0x55595a), x + 8.3, h + 2.2, z, 1.6, 4.4, 4.4); box(ext, lam(0x0a0d0c), x + 9.15, h + 1.8, z, .1, 3.5, 2.6);
-  [-2, 2].forEach(d => { add(ext, cylG, lam(0x777c7a), x + 9.3, h + 2, z + d).scale.set(.45, 4, .45); });
-  const em = add(ext, torG, glow(0x35e08a, .9), x + 9.2, h + 4.9, z); em.rotation.y = Math.PI / 2; em.scale.setScalar(.75); add(ext, octG, glow(0x35e08a, .9), x + 9.25, h + 4.9, z).scale.set(.1, .5, .3);
-  for (let i = 0; i < 6; i++) { const sz = (i % 2 ? 1 : -1) * (2.6 + i * .7); rootLine(ext, [[x + 2, h + 8 - i * .5, z + sz * .25], [x + 6, h + 4.5, z + sz * .7], [x + 8.8, h + 1.5, z + sz], [x + 10, h + .1, z + sz * 1.15]], .2, i % 3 ? 0x4a6a2a : 0x5b4028); }
-  for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, o = add(ruin, octG, lam(0x6a6f70), x + Math.cos(a) * (2 + i % 4), h + .8 + (i % 3) * .5, z + Math.sin(a) * (2 + i % 4)); o.scale.set(2.2, 1.2 + i % 3, 2); o.rotation.set(i, i * 2, i * 3); }
-  add(ruin, torG, glow(0x35e08a, .5), x, h + .3, z).scale.setScalar(6); ruin.children[ruin.children.length - 1].rotation.x = Math.PI / 2;
+  const tex = (rx, ry) => { const t = stoneTex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); return t; };
+  const st = (c, rx, ry) => new T.MeshLambertMaterial({ color: c, map: tex(rx, ry), flatShading: true, emissive: 0x0b0d0b });
+  const bm = st(0x7b807a, 12, 2), trim = st(0x9a988a, 8, 1), pm = st(0x93968d, 2, 6), moss = lam(0x3f6b33, 0x07120a), dark = lam(0x050807);
+  const bx = (m, px, py, pz, sx, sy, sz) => box(ext, m, x + px, h + py, z + pz, sx, sy, sz);
+  /* fondasi (menutup tanah tidak rata) + 6 tingkat piramida + puncak segitiga */
+  bx(bm, 0, -2.4, 0, 30, 5.6, 30);
+  const TIER = 3.3; let y = .4;
+  for (let i = 0; i < 6; i++) { const s = 14 - i * 2.05;
+    add(ext, new T.CylinderGeometry((s - 1.2) * 1.414, s * 1.414, TIER, 4, 1), bm, x, h + y + TIER / 2, z).rotation.y = Math.PI / 4;
+    const e = s - 1.1; y += TIER;
+    [[e, 0, .6, e * 2 + .6], [-e, 0, .6, e * 2 + .6], [0, e, e * 2 + .6, .6], [0, -e, e * 2 + .6, .6]].forEach(q => bx(trim, q[0], y + .12, q[1], q[2], .34, q[3]));
+    for (let k = 0; k < 5; k++) { const a = rnd2(i * 7 + k) * TAU, along = (rnd2(i * 11 + k) - .5) * e * 1.6, side = k % 4; const mx = side < 2 ? (side ? -e : e) : along, mz = side < 2 ? along : (side === 2 ? e : -e); bx(moss, mx, y + .3 - (k % 3) * .35, mz, side < 2 ? .75 : 1.4 + a % 2, .3 + (k % 3) * .5, side < 2 ? 1.4 + a % 2 : .75); } }
+  add(ext, new T.CylinderGeometry(0, 2.6, 4.4, 4, 1), trim, x, h + y + 2.2, z).rotation.y = Math.PI / 4;
+  const top = add(ext, octG, glow(0x35e08a, .95), x, h + y + 5.4, z); top.scale.set(.9, 1.6, .9);
+  add(ext, new T.CylinderGeometry(.5, 1.3, 34, 10, 1, true), glow(0x35e08a, .16), x, h + y + 22, z);
+  /* gerbang agung (menghadap timur) */
+  [-1, 1].forEach(d => { bx(bm, 14.5, 5, d * 5.6, 6, 10, 3.6); bx(trim, 14.5, 10.2, d * 5.6, 6.6, .6, 4.2); });
+  bx(bm, 14.5, 9.6, 0, 6, 2.8, 7.8); bx(trim, 16.8, 8.1, 0, 1.6, .7, 8.4); bx(trim, 14.5, 11.3, 0, 6.8, .7, 15.8);
+  const ped = add(ext, new T.CylinderGeometry(0, 1, 1, 3, 1), bm, x + 14.5, h + 14.2, z); ped.scale.set(6.6, 5.2, 9); ped.rotation.y = Math.PI / 2;
+  bx(dark, 12.9, 4.1, 0, 3, 7.8, 7.4); bx(glow(0x35e08a, .16), 14.6, 3.9, 0, .1, 7.4, 6.8);
+  [-1.85, 1.85].forEach(d => { bx(st(0x5a5f58, 1, 2), 15.3, 3.8, d, .5, 7.4, 3.4); for (let k = 0; k < 3; k++) bx(trim, 15.62, 1.4 + k * 2.4, d, .14, .3, 3.2); });
+  for (let k = 0; k < 3; k++) bx(trim, 18.4 + k * .9, .55 - k * .34, 0, 1.1, .34, 12 + k * 1.4);
+  /* pilar raksasa di depan pintu */
+  PILLARS.forEach((p, i) => { add(ext, new T.CylinderGeometry(.95, 1.15, 10.5, 10), pm, x + p[0], h + 5.2, z + p[1]); bx(trim, p[0], .5, p[1], 2.8, 1.1, 2.8); bx(trim, p[0], 10.7, p[1], 2.6, .8, 2.6);
+    [3.4, 7].forEach(v => { const t = add(ext, torG, lam(0x6d716a), x + p[0], h + v, z + p[1]); t.rotation.x = Math.PI / 2; t.scale.setScalar(1.08); });
+    add(ext, octG, glow(0x35e08a, .9), x + p[0], h + 11.7, z + p[1]).scale.set(.45, .75, .45);
+    rootLine(ext, [[x + p[0] + 1.1, h, z + p[1]], [x + p[0], h + 2.5, z + p[1] + 1.2], [x + p[0] - 1.1, h + 5, z + p[1]], [x + p[0], h + 7.5, z + p[1] - 1.05], [x + p[0] + 1, h + 9.5, z + p[1]]], .2, i % 2 ? 0x4a6a2a : 0x5b4028, { seg: 18, branches: 3 }); });
+  /* lambang Guardian besar di atas gerbang: cincin, tiga kristal, permata */
+  const ex = x + 18.05, ey = h + 13.6;
+  const disc = add(ext, new T.CylinderGeometry(2.3, 2.3, .4, 20), st(0x4c524a, 2, 2), ex - .45, ey, z); disc.rotation.z = Math.PI / 2;
+  [2.3, 1.55].forEach(r => { const t = add(ext, torG, glow(0x35e08a, .95), ex, ey, z); t.rotation.y = Math.PI / 2; t.scale.set(r, r, r); });
+  [[0, .72], [-.68, -.45], [.68, -.45]].forEach(a => add(ext, octG, glow(0x8affb8, .95), ex + .1, ey + a[1], z + a[0]).scale.set(.14, .6, .26));
+  add(ext, octG, glow(0xfff1a0, .95), ex + .15, ey, z).scale.set(.14, .3, .3);
+  /* akar besar merambat dari lereng piramida */
+  for (let i = 0; i < 10; i++) { const sd = i % 2 ? 1 : -1, sz = sd * (8 + (i >> 1) * 1.7), top2 = 15 - (i % 3) * 2.5;
+    rootLine(ext, [[x + 6, h + top2, z + sz * .35], [x + 10, h + top2 * .62, z + sz * .65], [x + 13.2, h + 3.2, z + sz * .92], [x + 15.5, h + .3, z + sz * 1.05]], .42 - (i % 3) * .07, i % 3 ? 0x5b4028 : 0x4a6a2a); }
+  [[0, 1], [0, -1], [-1, 0]].forEach((d, n) => { for (let i = -1; i <= 1; i++) { const px = d[0] * 9 + (d[1] ? i * 6 : 0), pz = d[1] * 9 + (d[0] ? i * 6 : 0); rootLine(ext, [[x + px, h + 11, z + pz], [x + px + d[0] * 3 + i, h + 6, z + pz + d[1] * 3], [x + px + d[0] * 5.6, h + .2, z + pz + d[1] * 5.6 + i]], .34, (n + i) % 2 ? 0x4a6a2a : 0x5b4028); } });
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, o = add(ruin, new T.DodecahedronGeometry(1, 0), bm, x + Math.cos(a) * (3 + i % 5 * 2), h + .8 + (i % 3) * .8, z + Math.sin(a) * (3 + i % 5 * 2)); o.scale.set(3.2, 1.6 + i % 3, 3); o.rotation.set(i, i * 2, i * 3); }
+  add(ruin, torG, glow(0x35e08a, .5), x, h + .3, z).scale.setScalar(10); ruin.children[ruin.children.length - 1].rotation.x = Math.PI / 2;
 }
 
 /* bersihkan pohon/batu yang menutupi kuil (hanya di sekitar pintu); data jarak-pandang (J.RD) ikut diperbarui */
 function clearSite() {
-  const near = (x, z) => hyp(x - EXT.x, z - EXT.z) < 19 || (x > EXT.x && x < EXT.x + 36 && Math.abs(z - EXT.z) < 8);
+  const near = (x, z) => hyp(x - EXT.x, z - EXT.z) < 29 || (x > EXT.x && x < EXT.x + 64 && Math.abs(z - EXT.z) < 12);
   G.scene.traverse(o => { if (!o.isInstancedMesh) return; let q = root; for (let n = o; n; n = n.parent) if (n === q) return;
     const e = J.RD && J.RD.inst && J.RD.inst.find(k => k.o === o);
     [[e && e.src, e && e.n], [o.instanceMatrix.array, o.count]].forEach(v => { const arr = v[0]; if (!arr) return; let hit = false; for (let i = 0; i < v[1]; i++) { const b = i * 16, x = arr[b + 12] + o.position.x, z = arr[b + 14] + o.position.z; if (near(x, z) && (arr[b] || arr[b + 5])) { for (let k = 0; k < 11; k++) arr[b + k] = 0; hit = true; } } if (hit) o.instanceMatrix.needsUpdate = true; }); });
@@ -382,7 +468,7 @@ G.register({ name: 'earth_world', update(dt) { if (!S.st) return; try {
   clock += dt;
   if (clearN < 6) { clearT -= dt; if (clearT <= 0) { clearT = 3; clearN++; clearSite(); } }
   const out = !inside(), dExt = hyp(P.pos.x - EXT.x, P.pos.z - EXT.z);
-  ext.visible = out && dExt < 260 && !fl('es_collapse'); ruin.visible = out && dExt < 260 && fl('es_collapse');
+  ext.visible = out && dExt < 420 && !fl('es_collapse'); ruin.visible = out && dExt < 260 && fl('es_collapse');
   if (out) { doorBump(dt); if (wasIn) { wasIn = false; E.removeMons(); E.clearTele(); }
     if (dExt < 45 && !S.busy()) { ambT -= dt; if (ambT <= 0) { ambT = 7 + Math.random() * 5; snd('vo_hum'); } }
     monsters(); return; }
@@ -393,7 +479,7 @@ G.register({ name: 'earth_world', update(dt) { if (!S.st) return; try {
   E.heartGroup.visible = row > 56;
   /* suasana: inti kuil terbuka ke langit */
   const sc = G.scene, sky = row >= 70 && !fl('es_collapse');
-  if (sc.fog && sc.background && sc.background.setHex && !S.busy()) { sc.background.setHex(sky ? 0x8fc8e8 : fl('es_collapse') ? 0x1a1410 : 0x0d1612); sc.fog.color.setHex(sky ? 0xb8dcc8 : 0x14231b); sc.fog.near = sky ? 60 : 30; sc.fog.far = sky ? 260 : 120; }
+  if (sc.fog && sc.background && sc.background.setHex && !S.busy()) { sc.background.setHex(sky ? 0x8fc8e8 : fl('es_collapse') ? 0x1a1410 : 0x0d1612); sc.fog.color.setHex(sky ? 0x53695a : 0x14231b); sc.fog.near = sky ? 45 : 26; sc.fog.far = sky ? 190 : 100; }
   if (G.camState && !S.busy()) { if (row >= 70 && !wasSky) G.camState.pitch = .36; wasSky = row >= 70; G.camState.pitch = Math.max(G.camState.pitch, row >= 70 ? .26 : .72); }
   /* dinding dinamis: tidak menutup saat pemain berada di selnya */
   const pc = tmpC();

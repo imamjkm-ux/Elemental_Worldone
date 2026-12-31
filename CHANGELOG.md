@@ -1,3 +1,15 @@
+# V2.17.0 — Gameplay, progresi & visual (dibangun di atas V2.16.1)
+**File baru**: `flame.js`, `reward_feed.js`. **Dihapus**: tidak ada. firebase-config.js, firestore-free.rules, login, akun, JKM ID, Cloud Save, role Owner tidak diubah; **rules tidak perlu Publish ulang**.
+
+- Notifikasi hadiah pindah ke tepi kanan: kecil, transparan, bertumpuk, hilang otomatis, beda warna EXP/Gold/item.
+- Perbaikan akar masalah enam elemen: pemain baru hanya memiliki elemen yang benar-benar dibangkitkan (Bab 1 Fire, Bab 2 Water, Bab 3 Earth). Save lama tetap seperti sebelumnya.
+- Main Story (Bab 1-8 lama) terkunci sampai Six Awakenings lengkap; indikator 6 elemen. Saat ini baru 3 dari 6 awakening tersedia.
+- Fire Awakening butuh Lv 10; misi baru "Bekal Sebelum Kebangkitan"; EXP misi desa dinaikkan untuk pemain baru di bawah Lv 10.
+- HP bertahap per level, maksimum 400.
+- Mode Elemen / Tanpa Elemen.
+- Boss: Neryssa dan Tharok diperkuat (HP, damage, pola, resistensi); Ignar tetap.
+- Visual: api shader di semua api dan skill api; langkah kaki Tharok; akar & batu organik; interior Sanctuary tertutup dengan bukaan atap; kuil Pulau Hutan jauh lebih besar.
+
 # V2.16.0 - Bab 3: Earth Awakening (Tharok)
 **File baru**: `earth_map.js`, `earth_models.js`, `earth_world.js`, `earth_quest.js`. **Diubah**: `index.html` (tag script + footer), `story.js` (penjaga 1 baris di pelacak quest agar tidak error saat muat ulang sebelum quest Bab 3 terdaftar), `fire32.js` (Arsip: entri tiap bab hanya tampil setelah bab itu dimulai), `CHANGELOG.md`. **Dihapus**: tidak ada. Login, akun, JKM ID, Cloud Save, role Owner, Firebase tidak diubah; **rules tidak perlu Publish ulang**.
 

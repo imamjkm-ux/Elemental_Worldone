@@ -26,12 +26,33 @@
   function storyHas() { try { const el = J.Story && J.Story.st && J.Story.st.el; if (el) for (const k in el) if (el[k]) return k; } catch (e) { } return null; }
   function ownedBase() { const o = St.pre && St.pre.own; if (o) for (const k of BASE) if (o[k]) return k; return null; }
   P.owned = function () { return ownedBase() || storyHas(); };
-  P.active = function () { return !!(St.pre && St.pre.noEl) && !P.owned(); };
+  /* V2.17.0: kepemilikan per elemen. Pemain baru hanya memiliki elemen yang benar-benar diberikan cerita; save lama (pre=null) tetap memiliki semua seperti dulu. */
+  P.has = function (id) {
+    if (!St.pre) return true;
+    if (String(id).indexOf('fusion_') === 0) { const c = { fireblaze: 'fire', tidalheart: 'water', terracore: 'earth', windcrest: 'wind', lightning: 'lightning', frostheart: 'ice' }; return String(id).slice(7).split('_').every(function (k) { return P.has(c[k] || k); }); }
+    if (!isBase(id)) return true;
+    let el = null; try { el = J.Story.st.el; } catch (e) { }
+    return !!((St.pre.own && St.pre.own[id]) || (el && el[id]));
+  };
+  /* V2.17.0: MODE TANPA ELEMEN (pilihan pemain, disimpan sebagai flag cerita; elemen tidak dihapus) */
+  P.manual = function () { try { return !!J.Story.st.flags.noel_mode; } catch (e) { return false; } };
+  P.setManual = function (on) {
+    if (!J.Story || !J.Story.st || !!on === P.manual()) return false;
+    if (on && P.on) return false;
+    if (on) { if (J.Lock29 && J.Lock29.on) { toast('Tunggu gerakan selesai.'); return false; } P.last = Co.element; }
+    J.Story.flag('noel_mode', !!on); P.sync();
+    try { J.Story.save(); St.saveLocal(); } catch (e) { }
+    try { R.UI.renderPicker(); } catch (e) { }
+    toast(on ? 'Mode Tanpa Elemen: pukulan + Dodge. Elemenmu tetap tersimpan.' : 'Mode Elemen aktif kembali.', 'good');
+    return true;
+  };
+  P.active = function () { return P.manual() || (!!(St.pre && St.pre.noEl) && !P.owned()); };
   const isBase = function (id) { return BASE.indexOf(id) >= 0; };
   P.grant = function (id) {   // pintu resmi pemberian elemen (idempoten). Dipakai cerita Six Awakenings (tahap berikutnya).
     if (!isBase(id)) return false;
     if (St.pre && St.pre.noEl) { St.pre.own = St.pre.own || {}; St.pre.own[id] = true; }
-    P.sync(); try { Co.setElement(id, false); } catch (e) { }
+    P.last = id; P.sync(); try { Co.setElement(id, false); } catch (e) { }
+    try { if (R.UI.ready) R.UI.renderPicker(); } catch (e) { }
     try { St.saveLocal(); } catch (e) { }
     return true;
   };
@@ -40,7 +61,8 @@
   const bp = St.buildPayload, sd = St.sanitizeData, ac = St.applyClean, ll = St.loadLocal;
   St.buildPayload = function () {
     const p = bp.apply(this, arguments);
-    if (St.pre && St.pre.noEl) { p.pre = { v: 1, noEl: true, own: Object.assign({}, St.pre.own || {}) }; if (P.on) p.element = 'none'; }   // 'none' = belum awakening (profil publik menampilkan "Belum Awakening", bukan Fire)
+    if (P.on && P.manual()) p.element = P.last && P.last !== 'none' ? P.last : p.element === 'none' ? 'fire' : p.element;
+    if (St.pre && St.pre.noEl) { p.pre = { v: 1, noEl: true, own: Object.assign({}, St.pre.own || {}) }; if (P.on && !P.manual()) p.element = 'none'; }   // 'none' = belum awakening (profil publik menampilkan "Belum Awakening", bukan Fire)
     return p;
   };
   St.sanitizeData = function (d) {
@@ -65,10 +87,14 @@
   const se = Co.setElement;
   Co.setElement = function (id, fromUser) {
     if (id === 'none' && !(P.on || P.active())) id = P.owned() || 'fire';   // 'none' bukan elemen sungguhan di luar mode ini (mis. save lama dari mode ini setelah awakening)
+    if (id !== 'none' && St.pre && !P.has(id)) {   // V2.17.0: elemen yang belum diperoleh SELALU terkunci, bukan hanya sebelum awakening pertama
+      P.stats.blocked++; if (fromUser) toast(P.owned() ? 'Elemen itu belum kamu peroleh. Selesaikan bab Guardian-nya.' : 'Kamu belum memiliki elemen. Elemen diperoleh lewat perjalanan cerita.');
+      const o = P.owned(); if (!fromUser && o && !P.on && !P.active() && !P.has(this.element)) return se.call(this, o, false);
+      return;
+    }
     if (P.on || P.active()) {   // P.active() juga menutup panggilan Combat.init (sebelum mode sempat dinyalakan)
-      if (id === 'none') return;
-      if (isBase(id) && !(St.pre && St.pre.own && St.pre.own[id])) { P.stats.blocked++; if (fromUser) toast('Kamu belum memiliki elemen. Elemen diperoleh lewat perjalanan cerita.'); return; }
-      if (String(id).indexOf('fusion_') === 0) { if (fromUser) toast('Fusion butuh elemen terlebih dahulu.'); return; }
+      if (id !== 'none') P.last = id;
+      return;
     }
     return se.apply(this, arguments);
   };
@@ -76,7 +102,7 @@
   Co.cast = function (slot) {
     if (!P.on) return c0.apply(this, arguments);
     if (slot === 'basic') return P.attack();
-    P.stats.blocked++; toast('Kamu belum memiliki elemen. Gunakan pukulan dan Dodge.'); return false;
+    P.stats.blocked++; toast(P.manual() ? 'Mode Tanpa Elemen aktif. Gunakan pukulan dan Dodge.' : 'Kamu belum memiliki elemen. Gunakan pukulan dan Dodge.'); return false;
   };
 
   /* ---------- UI: tombol Dodge menempati kluster tombol yang sudah ada (tanpa tombol menumpuk) ---------- */
@@ -231,11 +257,44 @@
   function exit() {
     P.on = false; document.body.classList.remove('pre-awake'); endDodge(); A.sw = null;
     if (Co.orb) Co.orb.visible = true;
-    const el = P.owned(); if (el && Co.element === 'none') { try { Co.setElement(el, false); } catch (e) { } }
+    const sv = St.savedElement; const el = P.last && P.last !== 'none' && P.has(P.last) ? P.last : (sv && sv !== 'none' && P.has(sv) ? sv : P.owned() || 'fire');
+    if (Co.element === 'none') { try { Co.setElement(el, false); } catch (e) { } }
     try { if (R.UI.ready) R.UI.refreshSkills(); } catch (e) { }
     P.log.push('exit:' + el);
   }
-  P.sync = function () { const want = P.active(); if (want && !P.on) enter(); else if (!want && P.on) exit(); };
+  P.sync = function () {
+    const want = P.active(); if (want && !P.on) enter(); else if (!want && P.on) exit();
+    if (!P.on && St.pre && Co.element && Co.element !== 'none' && !P.has(Co.element)) { const o = P.owned(); if (o) se.call(Co, o, false); }   // save V2.16 bisa menyimpan elemen yang belum dimiliki
+    modeUI();
+  };
+  /* tombol pilihan mode + elemen terkunci di bar */
+  let mBtn = null, mKey = '';
+  function modeUI() {
+    if (!mBtn) {
+      if (!document.getElementById('hud')) return;
+      const st = document.createElement('style');
+      st.textContent = '#modeBtn{position:absolute;z-index:14;left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 158px);pointer-events:auto;border:1px solid #ffffff55;border-radius:999px;background:rgba(8,16,28,.7);color:#fff;font:800 11px system-ui,sans-serif;padding:6px 11px;white-space:nowrap}'
+        + '@media(max-height:430px) and (orientation:landscape){#modeBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}}@media(orientation:portrait){#modeBtn{bottom:calc(env(safe-area-inset-bottom,0px) + 228px)}}body.cutscene #modeBtn{display:none!important}';
+      document.head.appendChild(st);
+      mBtn = document.createElement('button'); mBtn.id = 'modeBtn'; mBtn.type = 'button';
+      mBtn.addEventListener('pointerdown', function (ev) { ev.preventDefault(); ev.stopPropagation(); if (R.UI.modal || St.dead) return; P.setManual(!P.manual()); });
+      document.getElementById('hud').appendChild(mBtn);
+      if (R.UI.renderPicker) { const rp = R.UI.renderPicker; R.UI.renderPicker = function () { rp.apply(this, arguments); lockPicker(); }; }
+      try { R.UI.renderPicker(); } catch (e) { }
+    }
+    const man = P.manual(), own = !!P.owned() || !St.pre, el = E[man ? P.last : Co.element];
+    const key = man + '|' + own + '|' + Co.element + '|' + JSON.stringify(St.pre && St.pre.own);
+    if (key === mKey) return; mKey = key;
+    mBtn.style.display = own ? '' : 'none';
+    mBtn.textContent = man ? '✊ TANPA ELEMEN · ketuk untuk Elemen' : '✨ ELEMEN: ' + (el ? el.name : '-') + ' · ketuk: Tanpa';
+    mBtn.style.borderColor = man ? '#d9d0bd' : (el ? el.css : '#fff');
+    try { R.UI.renderPicker(); } catch (e) { }
+  }
+  function lockPicker() {
+    const bar = document.getElementById('elemBar'); if (!bar || !St.pre) return;
+    const BY = R.UI.ebtns || {};
+    for (const id in BY) if (isBase(id) && !P.has(id)) { const b = BY[id]; b.classList.add('locked'); if (b.textContent.indexOf('🔒') !== 0) b.textContent = '🔒 ' + b.textContent; }
+  }
   P.state = function () { return { on: P.on, pre: St.pre ? JSON.parse(JSON.stringify(St.pre)) : null, element: Co.element, idx: A.idx, dodging: D.t > 0, stats: P.stats, log: P.log.slice(-6) }; };
 
   Game.register({ name: 'pre30', init: function () { setupUI(); P.sync(); }, update: function (dt) {

@@ -13,7 +13,51 @@ E.stoneTexture = function () {
   x.fillStyle = '#9a9d9a'; x.fillRect(0, 0, 128, 128);
   for (let i = 0; i < 700; i++) { const v = 90 + rnd(i) * 110 | 0; x.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',.5)'; x.fillRect(rnd(i + 1) * 128, rnd(i + 2) * 128, 2 + rnd(i + 3) * 5, 2 + rnd(i + 4) * 4); }
   for (let i = 0; i < 60; i++) { x.fillStyle = 'rgba(70,120,55,' + (.25 + rnd(i + 9) * .35) + ')'; x.beginPath(); x.arc(rnd(i + 5) * 128, rnd(i + 6) * 128, 1 + rnd(i + 7) * 6, 0, TAU); x.fill(); }
+  x.strokeStyle = 'rgba(45,48,44,.75)'; x.lineWidth = 2;
+  for (let y = 0; y <= 128; y += 32) { x.beginPath(); x.moveTo(0, y); x.lineTo(128, y); x.stroke(); for (let bx = (y / 32 % 2) * 24; bx <= 128; bx += 48) { x.beginPath(); x.moveTo(bx, y); x.lineTo(bx, y + 32); x.stroke(); } }
+  x.lineWidth = 1; for (let i = 0; i < 9; i++) { let px = rnd(i + 40) * 128, py = rnd(i + 51) * 128; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 5; k++) { px += (rnd(i * 7 + k) - .5) * 16; py += rnd(i * 9 + k + 3) * 9; x.lineTo(px, py); } x.stroke(); }
   stoneTex = new T.CanvasTexture(c); stoneTex.wrapS = stoneTex.wrapT = T.RepeatWrapping; return stoneTex;
+};
+
+/* V2.17.0: akar organik - tebal tidak seragam, serat/retakan kulit kayu, lumut, cabang kecil (satu geometri per akar) */
+let barkTex = null;
+E.barkTexture = function () {
+  if (barkTex) return barkTex;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#d8d0c4'; x.fillRect(0, 0, 64, 128);
+  for (let i = 0; i < 90; i++) { let px = rnd(i + 2) * 64, py = rnd(i + 3) * 128; const v = 70 + rnd(i + 4) * 90 | 0; x.strokeStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; x.lineWidth = 1 + rnd(i + 5) * 2; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 4; k++) { px += (rnd(i * 5 + k) - .5) * 7; py += 6 + rnd(i * 3 + k) * 8; x.lineTo(px, py); } x.stroke(); }
+  barkTex = new T.CanvasTexture(c); barkTex.wrapS = barkTex.wrapT = T.RepeatWrapping; return barkTex;
+};
+E.rootGeo = function (pts, r, o) {
+  o = o || {};
+  const P = [], C = [], UV = [], I = [];
+  const tube = (points, rad, seg, seed, branches) => {
+    const cv = new T.CatmullRomCurve3(points), fr = cv.computeFrenetFrames(seg, false), len = cv.getLength(), R = 7, base = P.length / 3, q = new T.Vector3();
+    for (let i = 0; i <= seg; i++) {
+      const t = i / seg, p = cv.getPointAt(t), N = fr.normals[i], B = fr.binormals[i];
+      const w = rad * (1.25 - .8 * t) * (1 + .2 * Math.sin(t * len * 3.1 + seed) + (rnd(seed + i * 3) - .5) * .3) * (i === seg ? .25 : 1);
+      for (let j = 0; j <= R; j++) {
+        const a = j / R * TAU, ridge = Math.sin(a * 3 + t * len * 2.2 + seed), rr = w * (1 + .2 * ridge);
+        q.set(0, 0, 0).addScaledVector(N, Math.cos(a)).addScaledVector(B, Math.sin(a));
+        P.push(p.x + q.x * rr, p.y + q.y * rr, p.z + q.z * rr); UV.push(j / R * 2, t * len * .6);
+        const sh = .78 + .3 * (ridge * .5 + .5) + (rnd(seed + i * 11 + (j % R)) - .5) * .25;
+        if (q.y > .35 && Math.sin(t * len * 1.7 + seed * 2 + a) > .1) C.push(.75 * sh, 1.7 * sh, .95 * sh); else C.push(sh, sh, sh);
+      }
+    }
+    for (let i = 0; i < seg; i++) for (let j = 0; j < R; j++) { const a = base + i * (R + 1) + j, b = a + R + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
+    for (let k = 0; k < branches; k++) {
+      const t = .22 + .6 * (k + .5) / branches, p = cv.getPointAt(t), tg = cv.getTangentAt(t), s = seed + k * 13;
+      const side = new T.Vector3(rnd(s + 1) - .5, rnd(s + 2) * .7, rnd(s + 3) - .5).normalize(), L = Math.min(len * .24, rad * 6) * (.7 + rnd(s + 4) * .6);
+      const m = p.clone().addScaledVector(side, L * .6).addScaledVector(tg, L * .2), e = m.clone().addScaledVector(side, L * .35).addScaledVector(tg, L * .35); e.y += (rnd(s + 5) - .3) * L * .6;
+      tube([p, m, e], rad * .34, 5, s, 0);
+    }
+  };
+  const v = pts.map((a, i) => { const p = new T.Vector3(a[0], a[1], a[2]); if (i && i < pts.length - 1) { p.x += (rnd(i * 17 + r * 100) - .5) * r * 1.6; p.z += (rnd(i * 29 + r * 90) - .5) * r * 1.6; } return p; });
+  const seg = o.seg || 16;
+  tube(v, r, seg, o.seed != null ? o.seed : Math.abs(pts[0][0] * 7 + pts[pts.length - 1][2] * 3 + r * 50) % 97, o.branches != null ? o.branches : 3);
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); g.setIndex(I); g.computeVertexNormals();
+  return g;
 };
 
 /* kit per-model: material sendiri (agar kilatan saat terkena serangan tidak menular), geometri dibagi */
@@ -31,10 +75,18 @@ function kit() {
   const add = (p, g, m, x, y, z, sx, sy, sz) => { const o = new T.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); if (sx != null) o.scale.set(sx, sy, sz); p.add(o); return o; };
   const rock = (p, x, y, z, sx, sy, sz, s, c) => { const o = add(p, rockGeo(s || 1), lam(c || 0x70767a, 0, true), x, y, z, sx, sy, sz); o.rotation.set(rnd(s + x) * .5, rnd(s + y) * 3, rnd(s + z) * .5); return o; };
   const glow = (p, g, c, x, y, z, sx, sy, sz) => add(p, g, lam(c, c), x, y, z, sx, sy, sz);
-  const root = (p, pts, r, c) => { const curve = new T.CatmullRomCurve3(pts.map(a => new T.Vector3(a[0], a[1], a[2]))); return add(p, new T.TubeGeometry(curve, 10, r, 5, false), lam(c || 0x5b4028), 0, 0, 0); };
+  const root = (p, pts, r, c) => { const col = c || 0x5b4028, k = 'root_' + col; let m = cache[k]; if (!m) { m = new T.MeshLambertMaterial({ color: col, vertexColors: true, map: E.barkTexture() }); m.userData.be = 0; mats.push(m); cache[k] = m; }
+    return add(p, E.rootGeo(pts, r * 1.15, { seg: 12, branches: r > .07 ? 2 : 0 }), m, 0, 0, 0); };
   const grp = (p, x, y, z) => { const g = new T.Group(); g.position.set(x || 0, y || 0, z || 0); p.add(g); return g; };
   return { mats, lam, add, rock, glow, root, grp };
 }
+E.rockGeo = seed => rockGeo(seed);
+/* pilar batu runcing (duri bumi): badan bersegi tidak rata, ujung pecah */
+E.spikeGeo = function (seed) {
+  return geo('spike' + seed, () => { const g = new T.CylinderGeometry(.22, 1, 1, 7, 5), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .72 + rnd(seed * 13 + Math.round(x * 9) * 5 + Math.round(y * 9) * 19 + Math.round(z * 9) * 23) * .6; p.setXYZ(i, x * k, y + (y > .45 ? (rnd(seed + Math.round(x * 20) + Math.round(z * 30)) - .4) * .16 : 0), z * k); }
+    g.translate(0, .5, 0); g.computeVertexNormals(); return g; });
+};
 const box = () => geo('box', () => new T.BoxGeometry(1, 1, 1));
 const oct = () => geo('oct', () => new T.OctahedronGeometry(1, 0));
 const sph = () => geo('sph', () => new T.SphereGeometry(1, 8, 6));
@@ -47,7 +99,13 @@ E.tharok = function () {
   u.body = body; u.pieces = [];
   const piece = (o) => { u.pieces.push(o); return o; };
   /* kaki */
-  u.legs = [-1, 1].map(s => { const L = K.grp(body, s * .85, 2.0, 0); K.rock(L, 0, -.45, 0, .55, .75, .6, 2); K.rock(L, s * .05, -1.3, .05, .5, .7, .55, 3); K.rock(L, s * .08, -1.82, .25, .7, .32, .9, 4, 0x5d6366); K.glow(L, box(), EMERALD, s * .05, -.9, .55, .06, .5, .04); return piece(L); });
+  /* kaki V2.17.0: pinggul -> lutut -> pergelangan, agar bisa melangkah */
+  u.knees = []; u.ankles = [];
+  u.legs = [-1, 1].map(s => { const L = K.grp(body, s * .85, 2.0, 0); K.rock(L, 0, -.42, 0, .56, .66, .62, 2); K.rock(L, 0, -.1, .1, .42, .3, .42, 41, 0x5d6366);
+    const knee = K.grp(L, s * .04, -.9, 0); u.knees.push(knee); K.rock(knee, 0, .02, .2, .36, .3, .3, 42, 0x656b6e); K.rock(knee, s * .02, -.45, .02, .5, .62, .55, 3);
+    const ankle = K.grp(knee, s * .04, -.88, 0); u.ankles.push(ankle); K.rock(ankle, 0, -.02, .22, .72, .3, .95, 4, 0x5d6366);
+    for (let t = -1; t <= 1; t++) K.rock(ankle, t * .3, -.1, 1.0, .16, .14, .22, 43 + t, 0x4b5052);
+    K.glow(L, box(), EMERALD, s * .1, -.5, .6, .05, .5, .04).rotation.z = s * .25; K.glow(knee, box(), EMERALD, s * .06, -.4, .56, .04, .42, .04).rotation.z = -s * .3; K.glow(knee, sph(), 0x3f7a35, s * .2, .2, .1, .3, .12, .3); return L; });
   const hips = piece(K.grp(body, 0, 2.15, 0)); K.rock(hips, 0, 0, 0, 1.15, .55, .8, 5, 0x5d6366);
   const torso = u.torso = piece(K.grp(body, 0, 3.15, 0));
   K.rock(torso, 0, -.25, 0, 1.1, .8, .8, 6); K.rock(torso, 0, .55, -.05, 1.6, .95, 1.0, 7); K.rock(torso, -.75, .55, .35, .65, .55, .55, 8); K.rock(torso, .75, .55, .35, .65, .55, .55, 9);
@@ -81,26 +139,47 @@ E.tharok = function () {
   u.pieces.forEach(o => o.userData.rest = o.position.clone());
   u.mats = K.mats; return g;
 };
-/* pose: t=waktu, act: idle|walk|slam|fist|spikes|throw|grasp|whirl|prison|roar|break|calm|talk; k = 0..1 (persiapan) */
-E.poseTharok = function (g, t, act, k) {
+/* pose: t=waktu, act: idle|walk|slam|fist|spikes|throw|grasp|whirl|prison|roar|break|calm|talk; k = 0..1 (persiapan); hit = sedang kena pukul.
+   V2.17.0: langkah dihitung dari jarak tempuh (kaki tidak meluncur), lutut menekuk saat mengayun, transisi antar pose dihaluskan. */
+const STEP = 1.5, AMP = .42, LEG = 1.85;
+E.poseTharok = function (g, t, act, k, hit) {
   const u = g.userData, a = u.arms, B = u.body;
-  B.position.y = 0; B.rotation.set(0, 0, 0); u.torso.rotation.set(0, 0, 0); u.head.rotation.set(0, 0, 0);
-  a.forEach((o, i) => o.rotation.set(Math.sin(t * 1.4 + i) * .05, 0, (i ? 1 : -1) * .06));
-  u.legs.forEach((o, i) => o.rotation.x = act === 'walk' ? Math.sin(t * 4 + i * Math.PI) * .45 : 0);
-  u.chest.scale.setScalar(1); u.chest.scale.set(.36, .52, .24).multiplyScalar(1 + .12 * Math.sin(t * 3));
+  const dt = Math.min(.1, Math.max(0, t - (u.t == null ? t : u.t))); u.t = t;
+  const moved = u.px == null ? 0 : Math.hypot(g.position.x - u.px, g.position.z - u.pz); u.px = g.position.x; u.pz = g.position.z;
+  const nodes = [B, u.torso, u.head].concat(a, u.legs, u.knees, u.ankles);
+  const prev = nodes.map(n => [n.rotation.x, n.rotation.y, n.rotation.z]); const prevY = B.position.y;
+  B.position.y = 0; B.rotation.set(0, 0, 0); u.torso.rotation.set(Math.sin(t * 1.4) * .02, 0, 0); u.head.rotation.set(0, Math.sin(t * .6) * .12, 0);
+  a.forEach((o, i) => o.rotation.set(Math.sin(t * 1.4 + i) * .05, 0, (i ? 1 : -1) * (.06 + Math.sin(t * 1.4) * .02)));
+  u.legs.concat(u.knees, u.ankles).forEach(o => o.rotation.set(0, 0, 0));
+  u.chest.scale.set(.36, .52, .24).multiplyScalar(1 + .12 * Math.sin(t * 3));
   u.wings.forEach((w, i) => w.rotation.z = Math.sin(t * .9 + i) * .05 * (i ? 1 : -1));
   u.jaw.position.y = -.25 - (act === 'talk' || act === 'roar' ? Math.abs(Math.sin(t * 9)) * .12 : 0);
-  if (act === 'walk') B.position.y = Math.abs(Math.sin(t * 4)) * .12;
-  if (act === 'slam' || act === 'break') { a.forEach(o => o.rotation.x = -2.7 * k); u.torso.rotation.x = -.25 * k; if (act === 'break') B.position.y = k * 1.2; }
-  if (act === 'fist') { a[1].rotation.x = -2.6 * k; u.torso.rotation.y = -.45 * k; }
-  if (act === 'spikes' || act === 'grasp') { a.forEach((o, i) => { o.rotation.x = -1.2 * k; o.rotation.z = (i ? 1 : -1) * .5 * k; }); }
-  if (act === 'throw') { a.forEach(o => o.rotation.x = -3.0 * k); u.torso.rotation.x = -.35 * k; }
-  if (act === 'whirl') { a.forEach((o, i) => o.rotation.z = (i ? 1 : -1) * 1.45 * k); u.torso.rotation.y = k * Math.sin(t * 10) * .7; u.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * .5 * k); }
-  if (act === 'prison') { a.forEach((o, i) => { o.rotation.x = -1.7 * k; o.rotation.z = (i ? -1 : 1) * .35 * k; }); }
-  if (act === 'roar') { u.head.rotation.x = -.45 * k; a.forEach((o, i) => o.rotation.z = (i ? 1 : -1) * .9 * k); u.chest.scale.multiplyScalar(1 + .5 * k); }
-  if (act === 'calm') { u.head.rotation.x = .35 * k; u.torso.rotation.x = .18 * k; a.forEach(o => o.rotation.x = .1); B.position.y = -.35 * k;
+  if (act === 'walk') {
+    const before = u.gait || 0; u.gait = before + (moved < 2 ? moved : 0) * Math.PI / STEP + (moved < .001 ? dt * 1.5 : 0);
+    u.stepped = Math.floor(u.gait / Math.PI) !== Math.floor(before / Math.PI);
+    let low = 0;
+    u.legs.forEach((leg, i) => { const p = u.gait + i * Math.PI, sw = Math.sin(p) < 0, hip = -AMP * Math.cos(p), knee = sw ? -Math.sin(p) * .95 : .06;
+      leg.rotation.x = hip - (sw ? knee * .35 : 0); u.knees[i].rotation.x = knee; u.ankles[i].rotation.x = -(leg.rotation.x + knee); if (!sw) low = LEG * (1 - Math.cos(hip)); });
+    const s = Math.sin(u.gait);
+    B.position.y = -low; B.rotation.z = s * .055; B.rotation.x = .05;
+    u.torso.rotation.y = Math.cos(u.gait) * .14; u.torso.rotation.z = -s * .04; u.head.rotation.y = -u.torso.rotation.y * .8;
+    a.forEach((o, i) => { o.rotation.x = (i ? 1 : -1) * Math.cos(u.gait) * -.34 - .05; o.rotation.z = (i ? 1 : -1) * .14; });
+  } else u.stepped = false;
+  const crouch = c => { u.legs.forEach((o, i) => { o.rotation.x = -.45 * c; u.knees[i].rotation.x = .85 * c; u.ankles[i].rotation.x = -.4 * c; }); B.position.y -= .34 * c; };
+  if (act === 'slam' || act === 'break') { a.forEach(o => o.rotation.x = -2.7 * k); u.torso.rotation.x = -.25 * k; crouch(act === 'break' ? (1 - k) * .8 : k * .5); if (act === 'break') B.position.y += k * 1.2; }
+  if (act === 'fist') { a[1].rotation.x = -2.6 * k; u.torso.rotation.y = -.45 * k; u.legs[0].rotation.x = -.3 * k; u.knees[0].rotation.x = .4 * k; u.legs[1].rotation.x = .25 * k; }
+  if (act === 'spikes' || act === 'grasp') { a.forEach((o, i) => { o.rotation.x = -1.2 * k; o.rotation.z = (i ? 1 : -1) * .5 * k; }); crouch(k * .7); u.torso.rotation.x = .2 * k; }
+  if (act === 'throw') { a.forEach(o => o.rotation.x = -3.0 * k); u.torso.rotation.x = -.35 * k; crouch(k * .4); }
+  if (act === 'whirl') { a.forEach((o, i) => o.rotation.z = (i ? 1 : -1) * 1.45 * k); u.torso.rotation.y = k * Math.sin(t * 10) * .7; u.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * .5 * k); crouch(.4 * k); }
+  if (act === 'prison') { a.forEach((o, i) => { o.rotation.x = -1.7 * k; o.rotation.z = (i ? -1 : 1) * .35 * k; }); crouch(.3 * k); }
+  if (act === 'roar') { u.head.rotation.x = -.45 * k; a.forEach((o, i) => o.rotation.z = (i ? 1 : -1) * .9 * k); u.chest.scale.multiplyScalar(1 + .5 * k); u.torso.rotation.x = -.2 * k; }
+  if (act === 'calm') { u.head.rotation.x = .35 * k; u.torso.rotation.x = .18 * k; a.forEach(o => o.rotation.x = .1); crouch(k);
     u.plates.forEach((p, i) => p.position.x = (i ? 1 : -1) * (.34 + .42 * k)); }
   else u.plates.forEach((p, i) => p.position.x = (i ? 1 : -1) * .34);
+  if (hit) { u.torso.rotation.x -= .16; u.head.rotation.x -= .22; u.torso.rotation.z += Math.sin(t * 40) * .05; }
+  const al = u.init ? Math.min(1, dt * (act === 'walk' ? 18 : 11)) : 1; u.init = true;
+  nodes.forEach((n, i) => { const p = prev[i]; n.rotation.x = p[0] + (n.rotation.x - p[0]) * al; n.rotation.y = p[1] + (n.rotation.y - p[1]) * al; n.rotation.z = p[2] + (n.rotation.z - p[2]) * al; });
+  B.position.y = prevY + (B.position.y - prevY) * al;
 };
 
 /* ---------- monster ---------- */

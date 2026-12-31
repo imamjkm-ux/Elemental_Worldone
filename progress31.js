@@ -74,6 +74,43 @@
     return st0.apply(this, arguments);
   };
 
+  /* ---------- V2.17.0: MAIN STORY (c1..c8) baru terbuka setelah Six Awakenings; progres lama tidak dihapus, hanya ditahan ---------- */
+  const MAIN = /^c[1-8]_/;
+  B.mainLocked = function () { return !B.bypass && B.isNew() && !B.sixDone(); };
+  B.MSG = 'Complete all Six Awakenings to unlock the Main Story.';
+  const held = function (id) { return MAIN.test(id || '') && B.mainLocked(); };
+  const av1 = S.avail; S.avail = function (d) { return d && held(d.id) ? false : av1.apply(this, arguments); };
+  const st1 = S.start; S.start = function (id) { if (held(id)) { log('main held ' + id); return false; } return st1.apply(this, arguments); };
+  const ac1 = S.actives; S.actives = function () { return ac1.apply(this, arguments).filter(function (q) { return !held(q.id); }); };
+  const er1 = S.eldricReady; if (er1) S.eldricReady = function () { return B.mainLocked() ? false : er1.apply(this, arguments); };
+  const tk1 = S.tracker; S.tracker = function () { if (S.st && held(S.st.track)) { S.st.track = null; S.pickTrack(); } return tk1.apply(this, arguments); };
+  const NAMES = { fire: '🔥 Fire', water: '💧 Water', earth: '🪨 Earth', wind: '🌪 Wind', lightning: '⚡ Lightning', ice: '❄ Ice' };
+  B.progress = function () { const own = BASE.filter(function (k) { return J.Pre.has(k); }); return { n: B.isNew() ? own.length : 6, list: BASE.map(function (k) { return { id: k, name: NAMES[k], have: !B.isNew() || own.indexOf(k) >= 0 }; }) }; };
+  const rl1 = S.refreshLog; S.refreshLog = function () {
+    rl1.apply(this, arguments);
+    try {
+      if (!B.isNew()) return; const list = document.getElementById('slList'); if (!list || !list.offsetParent) return;
+      const p = B.progress(), box = document.createElement('div'); box.id = 'sixBox';
+      box.style.cssText = 'border:1px solid #eac35a88;border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#141c2ccc;font:600 11px/1.5 system-ui,sans-serif';
+      box.innerHTML = '<b>SIX AWAKENINGS ' + p.n + '/6</b><br>' + p.list.map(function (e) { return '<span style="opacity:' + (e.have ? 1 : .4) + '">' + (e.have ? '✔ ' : '◻ ') + e.name + '</span>'; }).join(' · ') + (B.mainLocked() ? '<br><i>🔒 ' + B.MSG + '</i>' : '');
+      list.insertBefore(box, list.firstChild);
+    } catch (e) { }
+  };
+  let chip = null, chipKey = '';
+  const sixChip = function () {
+    const hud = document.getElementById('hud'); if (!hud) return;
+    if (!chip) {
+      chip = document.createElement('button'); chip.id = 'sixChip'; chip.type = 'button';
+      chip.style.cssText = 'position:absolute;z-index:14;pointer-events:auto;left:calc(env(safe-area-inset-left,0px) + 12px);border:1px solid #eac35a88;border-radius:999px;background:rgba(8,16,28,.7);color:#ffe29a;font:800 11px system-ui,sans-serif;padding:5px 10px;white-space:nowrap';
+      chip.addEventListener('pointerdown', function (ev) { ev.preventDefault(); const p = B.progress(); R.UI.toast(p.list.filter(function (e) { return e.have; }).map(function (e) { return e.name; }).join(' · ') || 'Belum ada elemen.', 'good'); if (B.mainLocked()) R.UI.toast(B.MSG, 'warn'); });
+      const css = document.createElement('style'); css.textContent = '#sixChip{bottom:calc(env(safe-area-inset-bottom,0px) + 188px)}@media(max-height:430px) and (orientation:landscape){#sixChip{bottom:calc(env(safe-area-inset-bottom,0px) + 158px)}}@media(orientation:portrait){#sixChip{bottom:calc(env(safe-area-inset-bottom,0px) + 262px)}}body.cutscene #sixChip{display:none!important}';
+      document.head.appendChild(css); hud.appendChild(chip);
+    }
+    const p = B.progress(), key = B.isNew() + '|' + p.n; if (key === chipKey) return; chipKey = key;
+    chip.style.display = B.isNew() && p.n < 6 ? '' : 'none';
+    chip.textContent = 'SIX AWAKENINGS ' + p.n + '/6 · Main Story 🔒';
+  };
+
   /* ---------- realm / portal / teleport ---------- */
   const er0 = S.enterRealm;
   S.enterRealm = function (id) { if (!realmOK(id)) { hint(realmG[id]); log('realm blocked ' + id); return; } return er0.apply(this, arguments); };
@@ -111,6 +148,7 @@
       try {
         burnTick(dt);
         acc += dt; if (acc < 0.5) return; acc = 0;
+        sixChip();
         if (B.isNew() && B.sixDone() && (S.st.ch | 0) < 6) { S.st.ch = 6; try { S.save(); } catch (e) { } log('ch bump 6'); }   // agar d.ch > st.ch+1 tidak diam-diam memblokir c7_way
         if (S.busy && S.busy()) return;
         for (const id in ELG) if (S.st.flags['pend_' + id] && (!B.isNew() || elOK(id))) { delete S.st.flags['pend_' + id]; ge0.call(S, id); log('grant released ' + id); }
@@ -130,6 +168,7 @@
   };
   B.burnStart = function () {
     if (St.dead || J.Immune.fire()) return;
+    if (J.Pre.manual && J.Pre.manual() && J.Pre.has('fire') && performance.now() - (B.noelT || 0) > 6000) { B.noelT = performance.now(); try { R.UI.toast('Mode Tanpa Elemen: kekebalan lava nonaktif. Aktifkan Elemen Fire.', 'warn'); } catch (e) { } }
     if (B.burn.n <= 0) { B.burn.tick = 0; B.stats.burnStarts++; const t = performance.now(); if (t - bT > 4000) { bT = t; try { R.UI.toast('Kamu terbakar lava! Burn 5 detik. Menjauhlah dari lahar.', 'warn'); } catch (e) { } } }
     B.burn.n = BURN_TICKS;                                                      // reset durasi, TIDAK menumpuk
   };

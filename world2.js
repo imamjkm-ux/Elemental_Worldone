@@ -116,7 +116,7 @@
     g.position.set(x, y, z); g.rotation.y = ry || 0; p.add(g); return g;
   }
   W2.skull = skull;
-  function torchLamp(p, x, y, z, c, s) { mesh('cyl', mat(0x3a2a1a), 0.08 * (s || 1), 1.6 * (s || 1), 0.08 * (s || 1), x, y + 0.8 * (s || 1), z, p); const f = mesh('cone', glow(c || 0xffa030, 0.9), 0.22 * (s || 1), 0.5 * (s || 1), 0.22 * (s || 1), x, y + 1.85 * (s || 1), z, p); f.userData.flame = true; return f; }
+  function torchLamp(p, x, y, z, c, s) { mesh('cyl', mat(0x3a2a1a), 0.08 * (s || 1), 1.6 * (s || 1), 0.08 * (s || 1), x, y + 0.8 * (s || 1), z, p); const f = mesh('cone', glow(c || 0xffa030, 0.9), 0.22 * (s || 1), 0.5 * (s || 1), 0.22 * (s || 1), x, y + 1.85 * (s || 1), z, p); f.userData.flame = true; if (window.JKM.Flame) window.JKM.Flame.apply(f, { tint: c, embers: (s || 1) > 1 }); return f; }
 
   /* ---------- pemuat posisi situs cerita agar tidak ditimpa ---------- */
   function siteBlock(x, z, r) { try { const S = J.Story; if (!S || !S.SITES) return false; for (const k in S.SITES) { const q = S.SITES[k]; if (typeof q[1] === 'number' && hyp(q[1] - x, q[2] - z) < r) return true; } } catch (e) { } return false; }

@@ -48,6 +48,7 @@
       for (let i = 0; i < n; i++) {
         const m = new T.Mesh(new T.ConeGeometry(rad, len, 6, 1, true), v.mat(col, 0.85, 'flame', true));
         m.rotation.x = -Math.PI / 2; m.position.z = -len * 0.5; m.rotation.z = (i / n) * TAU;
+        if (window.JKM.Flame) window.JKM.Flame.apply(m, { embers: false });
         const holder = new T.Group(); holder.rotation.z = (i / n) * TAU; holder.add(m); m.position.y = rad * 0.6; g.add(holder); list.push(holder);
       }
       return list;
@@ -162,6 +163,7 @@
       v.burst(x, y, z, { n: big ? 14 : 6, speed: 8, life: 0.9, s0: 0.14, s1: 0.02, c0: 0xffe08a, c1: 0xff5a1a, tex: 'ember', g: 9, elevMin: 0.4, elevMax: 1.4 });
       if (big) v.burst(x, y + 0.5, z, { n: 7, speed: 3, life: 1.3, s0: 0.8, s1: 2.2, c0: 0x4a3a34, tex: 'smoke', add: false, a0: 0.5, g: -1.5 });
       v.ringWave(x, z, 0.4, r * 1.2, 0xff8a2a, 0.45, { opacity: 0.8 });
+      if (window.JKM.Flame) window.JKM.Flame.burst(x, z, big ? Math.max(1.8, r * 0.8) : 0.9);
       if (big) { v.stamp(x, z, r * 0.8, 'scorch', 0xffffff, 3.5, 0.6); v.flash('#ff9a40', 0.12, 0.15); v.shake(0.1, 0.18); v.sfx('boom', 0.5); }
     },
     splash: function (x, y, z, s) {
@@ -197,7 +199,7 @@
       const tongues = [];
       for (let i = 0; i < 7; i++) {
         const h = new T.Group(), m = new T.Mesh(new T.ConeGeometry(0.9, 6, 7, 1, true), v.mat(i % 2 ? 0xff7a1f : 0xffa83a, 0.7, 'flame', true));
-        m.position.y = 3.5; h.add(m); h.rotation.z = rand(-0.5, 0.5); h.rotation.y = i * 0.9; tongues.push(h); g.add(h);
+        m.position.y = 3.5; if (window.JKM.Flame) window.JKM.Flame.apply(m, { embers: false }); h.add(m); h.rotation.z = rand(-0.5, 0.5); h.rotation.y = i * 0.9; tongues.push(h); g.add(h);
       }
       return { group: g, rock: rock, core: core, halo: halo, tongues: tongues };
     },
@@ -252,6 +254,7 @@
     meteorImpact: function (c, sk, el) {
       const v = V(), R = sk.radius;
       v.flash('#ffb060', 0.3, 0.45); v.shake(0.55, 0.9); v.sfx('boom', 1);
+      if (window.JKM.Flame) { const F = window.JKM.Flame; F.column(c.x, c.z, 9, R * 0.3); F.burst(c.x, c.z, R * 0.85); }
       v.burst(c.x, c.y + 1, c.z, { n: 34, speed: 14, life: 1.0, s0: 1.8, s1: 0.2, c0: 0xffd070, c1: 0xff3a0a, tex: 'flame', g: -3, drag: 1.2 });
       v.burst(c.x, c.y + 1, c.z, { n: 24, speed: 16, life: 1.3, s0: 0.2, s1: 0.02, c0: 0xffe08a, c1: 0xff4a10, tex: 'ember', g: 12, elevMin: 0.5, elevMax: 1.6 });
       v.burst(c.x, c.y + 1.5, c.z, { n: 14, speed: 6, life: 2.6, s0: 2, s1: 6, c0: 0x3a2f2a, tex: 'smoke', add: false, a0: 0.55, g: -2, elevMin: 0.3, elevMax: 1 });

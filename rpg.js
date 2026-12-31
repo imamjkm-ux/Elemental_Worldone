@@ -403,7 +403,9 @@
 
     recalc: function () {
       const l = this.level - 1;
-      this.maxHp = 100 + l * 18;
+      /* V2.17.0: HP tumbuh bertahap, Lv1 = 120, Lv10 = 201, Lv30 = 381, batas keras 400 */
+      this.maxHp = Math.min(400, 120 + l * 9);
+      if (this.hp > this.maxHp) this.hp = this.maxHp;
       this.maxMp = 60 + l * 8;
       this.atk = 12 + l * 3;
       this.def = 5 + l * 1.5;
@@ -1237,7 +1239,7 @@
     const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 0), skin);
     body.position.y = 1.0;
     g.add(body);
-    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 5), flame);
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 5), flame); if (window.JKM.Flame) window.JKM.Flame.apply(fl, { embers: false });
     fl.position.y = 1.85;
     g.add(fl);
     g.add(mbox(0.12, 0.12, 0.06, eye, -0.2, 1.1, 0.52));

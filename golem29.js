@@ -60,7 +60,7 @@
       mesh('ico', Rk2, 0.56, 0.5, 0.56, 0, -0.05, 0.06, leg); lv(0.05, 0.5, 0.04, 0.2, -0.4, 0.22, leg); lv(0.05, 0.4, 0.04, 0.0, -0.3, 0.2, shin);
     });
     const h = p.head; h.position.z = 0.2; h.position.y -= 0.05; mesh('box', Rk2, 0.68, 0.5, 0.6, 0, 0.0, 0.04, h); mesh('cone', Rk, 0.16, 0.6, 0.16, -0.26, 0.5, 0, h, 0, 0, 0.35); mesh('cone', Rk, 0.16, 0.6, 0.16, 0.26, 0.5, 0, h, 0, 0, -0.35); mesh('box', glow(0xffe060, 1), 0.14, 0.07, 0.04, -0.16, 0.06, 0.32, h); mesh('box', glow(0xffe060, 1), 0.14, 0.07, 0.04, 0.16, 0.06, 0.32, h); mesh('box', L, 0.34, 0.06, 0.04, 0, -0.14, 0.32, h);
-    p.flames = []; for (let i = 0; i < 6; i++) { const c = mesh('cone', glow(i % 2 ? 0xff7a1a : 0xffb030, 0.7), 0.16, 0.7 + (i % 3) * 0.25, 0.16, (i - 2.5) * 0.12, 0.45, -0.18, h, -0.3); p.flames.push(c); }
+    p.flames = []; for (let i = 0; i < 6; i++) { const c = mesh('cone', glow(i % 2 ? 0xff7a1a : 0xffb030, 0.7), 0.16, 0.7 + (i % 3) * 0.25, 0.16, (i - 2.5) * 0.12, 0.45, -0.18, h, -0.3); if (window.JKM.Flame) window.JKM.Flame.apply(c, { embers: false }); p.flames.push(c); }
     mesh('cone', Rk, 0.34, 0.8, 0.34, 0, 0.95, -0.46, p.torso, -0.5); mesh('cone', Rk, 0.26, 0.6, 0.26, -0.4, 0.85, -0.44, p.torso, -0.4, 0, 0.3); mesh('cone', Rk, 0.26, 0.6, 0.26, 0.4, 0.85, -0.44, p.torso, -0.4, 0, -0.3); AURA(p, 0xff6a1a); return p;
   }
   /* ---------- KAMPIUN & ES: baju es berlapis berhias emas ---------- */

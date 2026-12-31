@@ -72,15 +72,16 @@ W.animate = function (g,t,cast) { const u=g.userData;
 /* serangan: zona {c:lingkaran|r:cincin|b:jalur|s:kerucut}, wind=persiapan, rec=recovery */
 const fw = (o,a,d) => [o.x+Math.sin(a)*d, o.z+Math.cos(a)*d];
 const ATK = W.ATK = {
-  crescent:{ wind:1.1, rec:1.2, dmg:1,   z:(b,p) => [{t:'s',x:b.x,z:b.z,a:Math.atan2(p.x-b.x,p.z-b.z),r:11,h:.8}] },
-  spear:   { wind:1,   rec:1,   dmg:1.2, z:(b,p) => [{t:'b',x:b.x,z:b.z,a:Math.atan2(p.x-b.x,p.z-b.z),len:24,w:1.4}] },
-  undertow:{ wind:2,   rec:1.6, dmg:1,   pull:3.2, z:(b,p,o) => [{t:'c',x:o.x,z:o.z,r:4}] },
-  mirror:  { wind:1.6, rec:1.4, dmg:.8,  clones:2, z:(b,p) => [{t:'c',x:p.x,z:p.z,r:3}] },
-  echo:    { wind:1.3, rec:1.4, dmg:.9,  waves:3, z:(b,p,o,i) => [0,1].map(k => { const q=fw(o,(i+k*3)/6*TAU,7); return {t:'c',x:q[0],z:q[1],r:4.5}; }) },
-  phantom: { wind:2.2, rec:2,   dmg:1,   clones:3, swap:true, z:(b,p) => [{t:'r',x:b.x,z:b.z,r0:2.5,r:6.5}] },
-  tsunami: { wind:2.4, rec:2,   dmg:1.4, z:(b,p,o) => { const gap=(Math.random()-.5)*12; return [-1,1].map(s => { const e=s*13, c=gap+s*2.2; return {t:'b',x:o.x+(c+e)/2,z:o.z-13,a:0,len:26,w:Math.abs(e-c)/2}; }); } },
-  gema:    { wind:2.6, rec:1.8, dmg:1.3, z:(b,p) => [{t:'r',x:b.x,z:b.z,r0:5,r:30}] },
-  deluge:  { wind:3,   rec:3,   dmg:1.7, z:(b,p,o) => [{t:'r',x:o.x,z:o.z,r0:4,r:14}] }
+  crescent:{ wind:1,    rec:.75, dmg:1,   waves:2, z:(b,p) => [{t:'s',x:b.x,z:b.z,a:Math.atan2(p.x-b.x,p.z-b.z),r:12,h:.85}] },
+  spear:   { wind:.95,  rec:.7,  dmg:1.15, waves:2, z:(b,p) => [{t:'b',x:b.x,z:b.z,a:Math.atan2(p.x-b.x,p.z-b.z),len:24,w:1.5}] },
+  undertow:{ wind:1.8,  rec:1,   dmg:1.1, pull:3.8, z:(b,p,o) => [{t:'c',x:o.x,z:o.z,r:4.5}] },
+  mirror:  { wind:1.4,  rec:.9,  dmg:.85, clones:3, waves:2, z:(b,p) => [{t:'c',x:p.x,z:p.z,r:3.2}] },
+  rain:    { wind:1.1,  rec:.8,  dmg:.75, waves:4, z:(b,p) => [{t:'c',x:p.x,z:p.z,r:2.4},{t:'c',x:p.x+4.5,z:p.z+3,r:2},{t:'c',x:p.x-4.5,z:p.z-3,r:2}] },
+  echo:    { wind:1.15, rec:.9,  dmg:.95, waves:4, z:(b,p,o,i) => [0,1].map(k => { const q=fw(o,(i+k*3)/6*TAU,7); return {t:'c',x:q[0],z:q[1],r:4.8}; }) },
+  phantom: { wind:1.9,  rec:1.2, dmg:1.1, clones:3, swap:true, z:(b,p) => [{t:'r',x:b.x,z:b.z,r0:2.5,r:7}] },
+  tsunami: { wind:2.1,  rec:1.2, dmg:1.45, z:(b,p,o) => { const gap=(Math.random()-.5)*12; return [-1,1].map(s => { const e=s*13, c=gap+s*2; return {t:'b',x:o.x+(c+e)/2,z:o.z-13,a:0,len:26,w:Math.abs(e-c)/2}; }); } },
+  gema:    { wind:2.3,  rec:1.1, dmg:1.35, z:(b,p) => [{t:'r',x:b.x,z:b.z,r0:5,r:30}] },
+  deluge:  { wind:2.7,  rec:1.8, dmg:1.7, z:(b,p,o) => [{t:'r',x:o.x,z:o.z,r0:4,r:15}] }
 };
 W.inZone = (z,p) => { const dx=p.x-z.x, dz=p.z-z.z, d=hyp(dx,dz);
   if (z.t==='c') return d<=z.r; if (z.t==='r') return d>=z.r0 && d<=z.r;
@@ -95,10 +96,11 @@ const drop = m => { if (m && m.userData.fx) W.fx.drop(m); if (!m) return; if (m.
 
 
 /* ---------- boss: kerangka S.BOSSES / spawnBoss Bab 1 ---------- */
-S.BOSSES.neryssa = { name:'NERYSSA', title:'GUARDIAN · THE WEEPING GUARDIAN', base:'golem', hp:2000, dmg:24, scale:1, tint:0x3fa8d8, range:4, kit:[['slam'],['slam'],['slam']], phases:[.66,.33], bar:0x3fc8ff, exp:0, gold:[0,0], custom:true };
+S.BOSSES.neryssa = { name:'NERYSSA', title:'GUARDIAN · THE WEEPING GUARDIAN', base:'golem', hp:2900, dmg:40, guard:.08, scale:1, tint:0x3fa8d8, range:4, kit:[['slam'],['slam'],['slam']], phases:[.66,.33], bar:0x3fc8ff, exp:0, gold:[0,0], custom:true };
 const NL = { spawn:'Pergilah. Biarkan mereka tetap di sini bersamaku.', p2:'Lihat mereka. Mereka masih di sini. Bagaimana kau bisa menyuruhku melepaskan?', p3:'Aku... lelah mengulang hari yang sama.' };
 const bl0 = S.bossLine; S.bossLine = function (id, evt) { if (id === 'neryssa') { if (evt === 'spawn') say('NERYSSA', NL.spawn); return; } return bl0 && bl0.apply(this, arguments); };
 let cur=null, clock=0, seq=0, cool=2.5;
+const spG = S.spawnBoss; S.spawnBoss = function (id) { const m = spG.apply(this, arguments); if (m && m.def && m.def.sb && m.def.sb.guard) m.def.def = m.def.sb.guard; return m; };   // V2.17.0: ketahanan boss Neryssa/Tharok
 const bp0 = S.bossPhase; S.bossPhase = function (m, ph) { const r = bp0 && bp0.apply(this, arguments);
   if (m && m.bossId === 'neryssa') {
     clearAtk(); cool = 3; seq = 0; say('NERYSSA', ph === 2 ? NL.p2 : NL.p3, 4.5);
@@ -131,20 +133,23 @@ function startIllusion(m) {
 function pick(i) { const I = W.illusion; if (!I) return;
   if (i !== I.real) { drop(I.figs[i]); I.figs[i] = null; S.removeInter('ws_il'+i); toast('Sosok itu hanya kenangan. Ia mengalir pergi.', 'warn'); return; }
   const m = S.bossM; endIllusion(); if (m) { m.stunT = 4; } toast('Itu Neryssa yang asli! Pertahanannya terbuka.'); if (J.VFX && m) J.VFX.ringWave(m.pos.x, m.pos.z, 1, 8, 0x9fefff, .8); }
-function endIllusion() { const I = W.illusion; if (!I) return; W.illusion = null; I.figs.forEach(g => g && drop(g)); [0,1,2].forEach(i => S.removeInter('ws_il'+i)); ui(null); }
+function endIllusion() { const I = W.illusion; if (!I) return; W.illusion = null; I.figs.forEach(g => g && drop(g)); if (I.mk) drop(I.mk); [0,1,2].forEach(i => S.removeInter('ws_il'+i)); ui(null); }
 W.pick = pick;
 
 function fight(dt) {
   const m=S.bossM; if (!m || m.bossId!=='neryssa' || m.dead || St.dead) { clearAtk(); endIllusion(); if (cur && (!m || m.dead)) cur=null; return; }
   dress(m); m.sb.t=99; m.sb.cast=null; if (S.busy()) return;
-  if (W.illusion) { const I = W.illusion, q = I.spots[I.real]; m.pos.set(q[0], gy(q[0],q[1]), q[1]); m.stunT = .5; I.figs.forEach(g => g && W.animate(g, clock, 0)); W.animate(m.w2, clock, 0); return; }
+  if (W.illusion) { const I = W.illusion, q = I.spots[I.real]; m.pos.set(q[0], gy(q[0],q[1]), q[1]); m.stunT = .5; I.figs.forEach(g => g && W.animate(g, clock, 0)); W.animate(m.w2, clock, 0);
+    I.drop = (I.drop == null ? 3 : I.drop) - dt; if (I.drop <= 0) { I.drop = 2.6; const P = C.Player.pos, z = {t:'c',x:P.x,z:P.z,r:2.2}; I.z = z; I.mk = mark(z); I.wait = 1.1; }
+    if (I.mk) { I.wait -= dt; if (I.wait <= 0) { if (W.inZone(I.z, C.Player.pos)) St.hurt(Math.round(m.def.dmg*.6)); J.VFX && J.VFX.ringWave(I.z.x, I.z.z, 1, 3.5, 0x55d8ff, .6); drop(I.mk); I.mk = null; } }
+    return; }
   const P=C.Player.pos, ph=m.sb.phase; W.animate(m.w2, clock, W.atk && !W.atk.rec ? Math.min(1,W.atk.t/W.atk.d.wind) : 0);
   let A=W.atk;
-  if (!A) { cool-=dt; if (cool<=0) { const L = ph>=3 ? ['gema','tsunami','gema','deluge'] : ph===2 ? ['echo','phantom','tsunami','mirror'] : ['crescent','spear','undertow','mirror']; W.start(L[seq++%4], m); } return; }
+  if (!A) { cool-=dt; if (cool<=0) { const L = ph>=3 ? ['gema','rain','tsunami','spear','gema','deluge'] : ph===2 ? ['echo','phantom','rain','tsunami','mirror'] : ['crescent','spear','undertow','rain','mirror']; W.start(L[seq++%L.length], m); } return; }
   A.t+=dt; const d=A.d;
   W.fx && W.fx.tick(A, m, dt);
   A.clones.forEach(g => W.animate(g, clock, A.rec?0:Math.min(1,A.t/d.wind)));
-  if (A.rec) { if (A.t>=d.rec) { clearAtk(); cool=.6; } return; }
+  if (A.rec) { if (A.t>=d.rec) { clearAtk(); cool=ph>=3?.25:ph===2?.3:.4; } return; }
   A.marks.forEach(k => k.material.opacity=.2+.45*Math.min(1,A.t/d.wind));
   if (d.pull) { const z=A.zones[0], dx=z.x-P.x, dz=z.z-P.z, r=hyp(dx,dz); if (r>.3 && r<13) { P.x+=dx/r*d.pull*dt; P.z+=dz/r*d.pull*dt; } }
   if (A.t<d.wind) return;

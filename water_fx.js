@@ -37,7 +37,7 @@ W.animate=function(g,t,c){an(g,t,c);const u=g.userData;u.halo.rotation.z=t*.25;u
 
 /* ---------- pose per serangan: [lenganKiriX, kananX, bukaZ, condong, putar] saat puncak persiapan ---------- */
 const POSE={crescent:[-.3,-1.6,1.1,0,-.8],spear:[-1.5,-3,.2,-.2,.35],undertow:[-.7,-.7,1.5,.35,0],mirror:[-1.6,-1.6,-.4,0,0],
-  echo:[-2.9,-.4,.5,0,.5],phantom:[-2.4,-2.4,1.2,-.1,0],tsunami:[-2.8,-2.8,.3,-.3,0],gema:[-2.4,-2.4,1.3,-.2,0],deluge:[-3.1,-3.1,.8,-.35,0]};
+  rain:[-2.7,-2.7,.7,-.15,0],echo:[-2.9,-.4,.5,0,.5],phantom:[-2.4,-2.4,1.2,-.1,0],tsunami:[-2.8,-2.8,.3,-.3,0],gema:[-2.4,-2.4,1.3,-.2,0],deluge:[-3.1,-3.1,.8,-.35,0]};
 function pose(A,m){const g=m.w2,p=POSE[A.name],w=A.d.wind;
   let k=A.rec?Math.max(0,1-A.t/.35):Math.min(1,A.t/w);const s=A.rec?Math.sin(Math.PI*Math.min(1,A.t/A.d.rec)):0;
   g.userData.arms.forEach((a,i)=>{a.rotation.x=p[i]*k+(A.rec?.9*k:0);a.rotation.z=(i?1:-1)*(.18+p[2]*k);});

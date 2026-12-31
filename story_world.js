@@ -91,7 +91,7 @@
   function buildCamp(st, color) {
     const p = sp[st]; if (!p) return; const g = new T.Group(); g.position.set(p.x, p.y, p.z);
     for (let i = 0; i < 2; i++) { const t = mesh('cone', mat(color), 2.2, 2.6, 2.2, (i ? 3.4 : -3.2), 1.3, (i ? -1.2 : 0.8), g); t.rotation.y = i; }
-    const fire = mesh('cone', glow(0xff9a3a, 0.8), 0.45, 1.1, 0.45, 0, 0.6, 2.5, g); mesh('cyl', mat(0x3a2a1a), 0.7, 0.25, 0.7, 0, 0.12, 2.5, g);
+    const fire = mesh('cone', glow(0xff9a3a, 0.8), 0.45, 1.1, 0.45, 0, 0.6, 2.5, g); if (window.JKM.Flame) window.JKM.Flame.apply(fire); mesh('cyl', mat(0x3a2a1a), 0.7, 0.25, 0.7, 0, 0.12, 2.5, g);
     scene.add(g); addCol(p.x + 3.4, p.z - 1.2, 1.4); addCol(p.x - 3.2, p.z + 0.8, 1.4); S.props['camp_' + st] = { fire: fire };
   }
   function buildShelter() {

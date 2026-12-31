@@ -42,6 +42,7 @@ fx.start=(A,m)=>{const n=A.name,z=A.zones[0],w=A.d.wind,p=m.pos,y=Y(p.x,p.z);rip
   if(n==='spear')spear(p.x,y+4.2,p.z,z.a,w,(o,k)=>o.scale.setScalar(.2+k));
   if(n==='undertow'){vortex(z.x,z.z,z.r,.9,w+.1,-1);}
   if(n==='mirror')A.clones.forEach(c=>{const q=c.position;geyser(q.x,q.z,.8,3.4,.9);});
+  if(n==='rain')A.zones.forEach(q=>spear(q.x,Y(q.x,q.z)+7,q.z,0,w,(o,k)=>{o.rotation.x=Math.PI;o.position.y=Y(q.x,q.z)+7-5*k*k;}));
   if(n==='echo'){[0,3].forEach(i=>{const zz=A.zones[i?1:0];ripple(zz.x,zz.z,zz.r,w,.5);});}
   if(n==='phantom')A.clones.concat([m.group]).forEach(c=>{const q=c.position;mesh(helix(1.3,4,3,.14),water({deep:0x23307a,lit:0x9fb0ff,flow:4}),q.x,q.y+2,q.z,w,(o,k,dt)=>{o.rotation.x=Math.PI/2;o.rotation.z+=dt*4;fade(o,k,.7);});mist(q.x,q.y+.5,q.z,2);});
   if(n==='tsunami')A.zones.forEach(b=>mesh(wall(b.w*2,2),water({foam:.5}),b.x,Y(b.x,b.z),b.z,w,(o,k)=>{o.scale.y=.15+k;o.position.z=b.z+Math.sin(k*9)*.3;}));
@@ -54,6 +55,7 @@ fx.strike=(A,m)=>{const n=A.name,p=m.pos,z=A.zones[0],y=Y(p.x,p.z);
   if(n==='spear')spear(p.x,y+1.5,p.z,z.a,.45,(o,k)=>{o.position.x=p.x+Math.sin(z.a)*z.len*k;o.position.z=p.z+Math.cos(z.a)*z.len*k;if(rnd()<.6)spray(o.position.x,y+1.5,o.position.z,8,2,1,.35,8,.5,.3);});
   if(n==='undertow'){vortex(z.x,z.z,z.r,5,1.1);geyser(z.x,z.z,1.2,6,.9);mist(z.x,Y(z.x,z.z)+1,z.z,z.r);}
   A.zones.forEach(q=>{if(n==='mirror'){for(let i=0;i<5;i++){const a=i/5*TAU;geyser(q.x+Math.cos(a)*2,q.z+Math.sin(a)*2,.45,2.5+i%2,.8);}ripple(q.x,q.z,q.r,.7,2);}
+    if(n==='rain'){geyser(q.x,q.z,.8,3.5,.6);ripple(q.x,q.z,q.r,.5,2);}
     if(n==='echo'){geyser(q.x,q.z,1.1,4,.8);for(let i=0;i<3;i++)ripple(q.x,q.z,q.r*(1-i*.22),.6+i*.2,3);}});
   if(n==='phantom'){mesh(lathe([[6,0],[5.2,1.6],[4,2.6],[3,1.8]]),water({deep:0x23307a,lit:0x9fb0ff,wave:.4,flow:4}),p.x,y,p.z,.8,(o,k,dt)=>{o.rotation.y+=dt*4;o.scale.y=Math.sin(k*Math.PI)*1.5+.05;fade(o,k,.6);});ripple(p.x,p.z,7,.7,3);spray(p.x,y+2,p.z,110,7,8,.5,15,1.1,4);}
   if(n==='tsunami')A.zones.forEach(b=>{mesh(wall(b.w*2,5.5),water({foam:.52,wave:.2,flow:2.5}),b.x,Y(b.x,b.z),b.z,1.2,(o,k,dt)=>{o.position.z=b.z+b.len*k;o.scale.y=1-k*k*.6;fade(o,k,.75);if(rnd()<.4)spray(o.position.x,o.position.y+4,o.position.z,18,2,3,.6,12,.7,b.w);});});
